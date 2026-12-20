@@ -102,8 +102,9 @@ jobs:
           resp=$(gh api --method POST "repos/$GITHUB_REPOSITORY/pulls/$pr/reviews" -f event=APPROVE -f body='drill: Actions approval attempt (must be refused)' -i 2>&1); rc=$?
           set -e
           status=$(printf '%s' "$resp" | grep -i '^HTTP/' | head -1 | tr -d '\r')
-          msg=$(printf '%s' "$resp" | grep -io '"message":[^,}]*' | head -1 | tr -d '\r' | cut -c1-400)
-          echo "::warning title=DRILL-2b::event=$GITHUB_EVENT_NAME run=$GITHUB_RUN_ID pr=$pr requested=pull-requests:write approve_exit=$rc http=[$status] body=[$msg]"
+          json=$(printf '%s' "$resp" | tr -d '\r' | grep -o '{.*}' | tail -1 | cut -c1-900)
+          echo "DRILL-2b-FULL rc=$rc status=[$status] body=[$json]"
+          echo "::warning title=DRILL-2b::event=$GITHUB_EVENT_NAME run=$GITHUB_RUN_ID pr=$pr requested=pull-requests:write approve_exit=$rc http=[$status] body=[$json]"
 
   # 2c: on approval only (no push), with the raised token, try to merge.
   token_merge:
@@ -124,5 +125,6 @@ jobs:
           resp=$(gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" -f merge_method=merge -i 2>&1); rc=$?
           set -e
           status=$(printf '%s' "$resp" | grep -i '^HTTP/' | head -1 | tr -d '\r')
-          msg=$(printf '%s' "$resp" | grep -io '"message":[^,}]*' | head -1 | tr -d '\r' | cut -c1-400)
-          echo "::warning title=DRILL-2c::event=$GITHUB_EVENT_NAME run=$GITHUB_RUN_ID pr=$PR reviewer=$REVIEWER review_state=$REVIEW_STATE requested=contents:write,pull-requests:write merge_exit=$rc http=[$status] body=[$msg]"
+          json=$(printf '%s' "$resp" | tr -d '\r' | grep -o '{.*}' | tail -1 | cut -c1-900)
+          echo "DRILL-2c-FULL rc=$rc status=[$status] body=[$json]"
+          echo "::warning title=DRILL-2c::event=$GITHUB_EVENT_NAME run=$GITHUB_RUN_ID pr=$PR reviewer=$REVIEWER review_state=$REVIEW_STATE requested=contents:write,pull-requests:write merge_exit=$rc http=[$status] body=[$json]"
