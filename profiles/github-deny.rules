@@ -71,10 +71,12 @@ DELETE api.github.com /repositories/*/git/refs/** # deletes a branch or tag; ** 
 POST api.github.com /repos/*/*/branches/*/rename # renames a branch, so the old name stops existing; names with a slash are caught by the branches/** rule under Branch protection
 POST api.github.com /repositories/*/branches/*/rename # renames a branch, so the old name stops existing; names with a slash are caught by the branches/** rule under Branch protection (the /repositories/<id> form)
 #
-## Deleting or transferring a repository
+## Deleting, transferring or reconfiguring a repository
 # Docs: https://docs.github.com/en/rest/repos/repos
 DELETE api.github.com /repos/*/* # deletes the repository; GET on this path reads the repository and stays allowed
 DELETE api.github.com /repositories/* # deletes the repository; GET on this path reads the repository and stays allowed (the /repositories/<id> form)
+PATCH api.github.com /repos/*/* # changes repository settings: name, visibility, default branch, archiving, merge options, security and analysis; GET reads the repository and stays allowed
+PATCH api.github.com /repositories/* # changes repository settings: name, visibility, default branch, archiving, merge options, security and analysis; GET reads the repository and stays allowed (the /repositories/<id> form)
 POST api.github.com /repos/*/*/transfer # transfers the repository to another owner (added: same kind)
 POST api.github.com /repositories/*/transfer # transfers the repository to another owner (added: same kind) (the /repositories/<id> form)
 #
@@ -371,8 +373,7 @@ ANY api.github.com /organizations/*/dependabot/repository-access # reads or chan
 ANY api.github.com /orgs/*/dependabot/repository-access/** # sets Dependabot's default repository access
 ANY api.github.com /organizations/*/dependabot/repository-access/** # sets Dependabot's default repository access (the /organizations/ form)
 #
-## Repository settings (added: same kind)
-# Docs: https://docs.github.com/en/rest/repos/repos
+## Other repository settings (added: same kind)
 # Docs: https://docs.github.com/en/rest/repos/autolinks
 # Docs: https://docs.github.com/en/rest/interactions/repos
 # Docs: https://docs.github.com/en/rest/pages/pages
@@ -381,8 +382,6 @@ ANY api.github.com /organizations/*/dependabot/repository-access/** # sets Depen
 # Docs: https://docs.github.com/en/rest/copilot/copilot-code-review
 # Docs: https://docs.github.com/en/rest/copilot/copilot-cloud-agent-management
 # Docs: https://docs.github.com/en/rest/agent-automations/agent-automations
-PATCH api.github.com /repos/*/* # changes repository settings: name, visibility, default branch, archiving, merge options, security and analysis; GET reads the repository and stays allowed
-PATCH api.github.com /repositories/* # changes repository settings: name, visibility, default branch, archiving, merge options, security and analysis; GET reads the repository and stays allowed (the /repositories/<id> form)
 ANY api.github.com /repos/*/*/autolinks # lists or creates autolink references
 ANY api.github.com /repositories/*/autolinks # lists or creates autolink references (the /repositories/<id> form)
 ANY api.github.com /repos/*/*/autolinks/** # reads or deletes an autolink reference

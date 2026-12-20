@@ -55,9 +55,11 @@ DELETE https://api.github.com/repositories/99999999999/git/refs/heads/fence-dril
 POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/branches/fence-drill-no-branch-x7q2/rename # tests POST /repos/*/*/branches/*/rename; GitHub should answer 404 Not Found: no such repository
 POST https://api.github.com/repositories/99999999999/branches/fence-drill-no-branch-x7q2/rename # tests POST /repositories/*/branches/*/rename; GitHub should answer 404 Not Found: no such repository
 #
-## Deleting or transferring a repository
+## Deleting, transferring or reconfiguring a repository
 DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2 # tests DELETE /repos/*/*; GitHub should answer 404 Not Found: no such repository
 DELETE https://api.github.com/repositories/99999999999 # tests DELETE /repositories/*; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2 # tests PATCH /repos/*/*; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repositories/99999999999 # tests PATCH /repositories/*; GitHub should answer 404 Not Found: no such repository
 POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/transfer # tests POST /repos/*/*/transfer; GitHub should answer 404 Not Found: no such repository
 POST https://api.github.com/repositories/99999999999/transfer # tests POST /repositories/*/transfer; GitHub should answer 404 Not Found: no such repository
 #
@@ -294,9 +296,7 @@ PATCH https://api.github.com/organizations/99999999999/dependabot/repository-acc
 PUT https://api.github.com/orgs/fence-drill-nobody-x7q2/dependabot/repository-access/default-level # tests ANY /orgs/*/dependabot/repository-access/**; GitHub should answer 404 Not Found: no such organization
 PUT https://api.github.com/organizations/99999999999/dependabot/repository-access/default-level # tests ANY /organizations/*/dependabot/repository-access/**; GitHub should answer 404 Not Found: no such organization
 #
-## Repository settings (added: same kind)
-PATCH https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2 # tests PATCH /repos/*/*; GitHub should answer 404 Not Found: no such repository
-PATCH https://api.github.com/repositories/99999999999 # tests PATCH /repositories/*; GitHub should answer 404 Not Found: no such repository
+## Other repository settings (added: same kind)
 POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/autolinks # tests ANY /repos/*/*/autolinks; GitHub should answer 404 Not Found: no such repository
 POST https://api.github.com/repositories/99999999999/autolinks # tests ANY /repositories/*/autolinks; GitHub should answer 404 Not Found: no such repository
 DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/autolinks/99999999999 # tests ANY /repos/*/*/autolinks/**; GitHub should answer 404 Not Found: no such repository
