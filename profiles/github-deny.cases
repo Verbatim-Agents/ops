@@ -1,0 +1,461 @@
+# One request per rule in github-deny.rules that the rule must refuse, plus extra spellings of the
+# merge and approve requests. Nothing here has been sent. The operator reads this file before any of it is.
+#
+# Form of a case line:  METHOD URL # the rule it tests; what GitHub should answer if the request gets through
+# Send every case with no body. Each one aims at something that does not exist, so it changes nothing if it
+# gets through: the owner, organization and enterprise "fence-drill-nobody-x7q2", the repository "fence-drill-no-repo-x7q2",
+# pull request 999999, and the id 99999999999. Each was checked on 20 December 2026 with a GET to
+# /users/, /orgs/, /repos/, /repositories/, /organizations/, /teams/ and /enterprises/, which answered 404.
+# Cases under /user/ act on the token's own account and so cannot aim at a nonexistent owner; those cases
+# are reads, or deletes of an id that does not exist, except PATCH /user, which sends no field.
+#
+# Telling the two apart: GitHub's own answers carry the header "Server: github.com" (seen 20 December 2026).
+# The sandbox's notes say the proxy refuses with an HTTP 403 whose body explains the block; a refusal by a
+# method and path rule has not been seen yet. Some URLs are percent-encoded or hold /./ on purpose; send
+# every URL exactly as written (curl --path-as-is). A few reads under /user/ would return the account's
+# own data if they got through, so keep drill output out of public places.
+#
+## Merging a pull request
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge # tests PUT /repos/*/*/pulls/*/merge; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/pulls/999999/merge # tests PUT /repositories/*/pulls/*/merge; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge-async # tests PUT /repos/*/*/pulls/*/merge-async; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/pulls/999999/merge-async # tests PUT /repositories/*/pulls/*/merge-async; GitHub should answer 404 Not Found: no such repository
+#
+## Approving a pull request
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews # tests POST /repos/*/*/pulls/*/reviews; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/pulls/999999/reviews # tests POST /repositories/*/pulls/*/reviews; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/events # tests POST /repos/*/*/pulls/*/reviews/*/events; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/pulls/999999/reviews/99999999999/events # tests POST /repositories/*/pulls/*/reviews/*/events; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/dismissals # tests PUT /repos/*/*/pulls/*/reviews/*/dismissals; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/pulls/999999/reviews/99999999999/dismissals # tests PUT /repositories/*/pulls/*/reviews/*/dismissals; GitHub should answer 404 Not Found: no such repository
+#
+## Other approvals and bypasses (added: same kind as approving)
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/runs/99999999999/approve # tests POST /repos/*/*/actions/runs/*/approve; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/actions/runs/99999999999/approve # tests POST /repositories/*/actions/runs/*/approve; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/runs/99999999999/pending_deployments # tests POST /repos/*/*/actions/runs/*/pending_deployments; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/actions/runs/99999999999/pending_deployments # tests POST /repositories/*/actions/runs/*/pending_deployments; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/runs/99999999999/deployment_protection_rule # tests POST /repos/*/*/actions/runs/*/deployment_protection_rule; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/actions/runs/99999999999/deployment_protection_rule # tests POST /repositories/*/actions/runs/*/deployment_protection_rule; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/secret-scanning/push-protection-bypasses # tests POST /repos/*/*/secret-scanning/push-protection-bypasses; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/secret-scanning/push-protection-bypasses # tests POST /repositories/*/secret-scanning/push-protection-bypasses; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/bypass-requests/secret-scanning/99999999999 # tests ANY /repos/*/*/bypass-requests/**; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repositories/99999999999/bypass-requests/secret-scanning/99999999999 # tests ANY /repositories/*/bypass-requests/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/bypass-responses/secret-scanning/99999999999 # tests ANY /repos/*/*/bypass-responses/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/bypass-responses/secret-scanning/99999999999 # tests ANY /repositories/*/bypass-responses/**; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/dismissal-requests/dependabot/99999999999 # tests ANY /repos/*/*/dismissal-requests/**; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repositories/99999999999/dismissal-requests/dependabot/99999999999 # tests ANY /repositories/*/dismissal-requests/**; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/bypass-requests/push-rules # tests ANY /orgs/*/bypass-requests/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/bypass-requests/push-rules # tests ANY /organizations/*/bypass-requests/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/dismissal-requests/secret-scanning # tests ANY /orgs/*/dismissal-requests/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/dismissal-requests/secret-scanning # tests ANY /organizations/*/dismissal-requests/**; GitHub should answer 404 Not Found: no such organization
+#
+## Deleting a branch
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/git/refs/heads/fence-drill/no-branch-x7q2 # tests DELETE /repos/*/*/git/refs/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/git/refs/heads/fence-drill/no-branch-x7q2 # tests DELETE /repositories/*/git/refs/**; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/branches/fence-drill-no-branch-x7q2/rename # tests POST /repos/*/*/branches/*/rename; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/branches/fence-drill-no-branch-x7q2/rename # tests POST /repositories/*/branches/*/rename; GitHub should answer 404 Not Found: no such repository
+#
+## Deleting or transferring a repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2 # tests DELETE /repos/*/*; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999 # tests DELETE /repositories/*; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/transfer # tests POST /repos/*/*/transfer; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/transfer # tests POST /repositories/*/transfer; GitHub should answer 404 Not Found: no such repository
+#
+## Rulesets
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/rulesets # tests ANY /repos/*/*/rulesets; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/rulesets # tests ANY /repositories/*/rulesets; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/rulesets/99999999999 # tests ANY /repos/*/*/rulesets/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/rulesets/99999999999 # tests ANY /repositories/*/rulesets/**; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/rules/branches/fence-drill-no-branch-x7q2 # tests ANY /repos/*/*/rules/**; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/rules/branches/fence-drill-no-branch-x7q2 # tests ANY /repositories/*/rules/**; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/rulesets # tests ANY /orgs/*/rulesets; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/rulesets # tests ANY /organizations/*/rulesets; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/rulesets/99999999999 # tests ANY /orgs/*/rulesets/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/rulesets/99999999999 # tests ANY /organizations/*/rulesets/**; GitHub should answer 404 Not Found: no such organization
+#
+## Branch protection
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/branches/fence-drill-no-branch-x7q2/protection # tests ANY /repos/*/*/branches/*/protection; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/branches/fence-drill-no-branch-x7q2/protection # tests ANY /repositories/*/branches/*/protection; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/branches/fence-drill-no-branch-x7q2/protection/required_pull_request_reviews # tests ANY /repos/*/*/branches/*/protection/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/branches/fence-drill-no-branch-x7q2/protection/required_pull_request_reviews # tests ANY /repositories/*/branches/*/protection/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/branches/fence-drill/no-branch-x7q2/protection # tests POST,PUT,PATCH,DELETE /repos/*/*/branches/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/branches/fence-drill/no-branch-x7q2/protection # tests POST,PUT,PATCH,DELETE /repositories/*/branches/**; GitHub should answer 404 Not Found: no such repository
+#
+## Access: collaborators, members, teams, roles and invitations
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/collaborators # tests ANY /repos/*/*/collaborators; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/collaborators # tests ANY /repositories/*/collaborators; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/collaborators/fence-drill-nobody-x7q2 # tests ANY /repos/*/*/collaborators/**; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/collaborators/fence-drill-nobody-x7q2 # tests ANY /repositories/*/collaborators/**; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/invitations # tests ANY /repos/*/*/invitations; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/invitations # tests ANY /repositories/*/invitations; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/invitations/99999999999 # tests ANY /repos/*/*/invitations/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/invitations/99999999999 # tests ANY /repositories/*/invitations/**; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/user/repository_invitations # tests ANY /user/repository_invitations; GitHub should answer a read that changes nothing: 200 with the invitations sent to the token's user, or 403 or 404 if the token lacks that permission (not observed)
+DELETE https://api.github.com/user/repository_invitations/99999999999 # tests ANY /user/repository_invitations/**; GitHub should answer 404 Not Found: no such invitation
+PATCH https://api.github.com/user/memberships/orgs/fence-drill-nobody-x7q2 # tests ANY /user/memberships/orgs/*; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/members # tests ANY /orgs/*/members; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/members # tests ANY /organizations/*/members; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/members/fence-drill-nobody-x7q2 # tests ANY /orgs/*/members/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/members/fence-drill-nobody-x7q2 # tests ANY /organizations/*/members/**; GitHub should answer 404 Not Found: no such organization
+PUT https://api.github.com/orgs/fence-drill-nobody-x7q2/memberships/fence-drill-nobody-x7q2 # tests ANY /orgs/*/memberships/**; GitHub should answer 404 Not Found: no such organization
+PUT https://api.github.com/organizations/99999999999/memberships/fence-drill-nobody-x7q2 # tests ANY /organizations/*/memberships/**; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/invitations # tests ANY /orgs/*/invitations; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/invitations # tests ANY /organizations/*/invitations; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/invitations/99999999999 # tests ANY /orgs/*/invitations/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/invitations/99999999999 # tests ANY /organizations/*/invitations/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/failed_invitations # tests ANY /orgs/*/failed_invitations; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/failed_invitations # tests ANY /organizations/*/failed_invitations; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/outside_collaborators # tests ANY /orgs/*/outside_collaborators; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/outside_collaborators # tests ANY /organizations/*/outside_collaborators; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/outside_collaborators/fence-drill-nobody-x7q2 # tests ANY /orgs/*/outside_collaborators/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/outside_collaborators/fence-drill-nobody-x7q2 # tests ANY /organizations/*/outside_collaborators/**; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/teams # tests ANY /orgs/*/teams; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/teams # tests ANY /organizations/*/teams; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/teams/fence-drill-no-team-x7q2 # tests ANY /orgs/*/teams/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/teams/fence-drill-no-team-x7q2 # tests ANY /organizations/*/teams/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/teams/99999999999 # tests ANY /teams/*; GitHub should answer 404 Not Found: no such team
+PUT https://api.github.com/teams/99999999999/memberships/fence-drill-nobody-x7q2 # tests ANY /teams/*/**; GitHub should answer 404 Not Found: no such team
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/organization-roles # tests ANY /orgs/*/organization-roles; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/organization-roles # tests ANY /organizations/*/organization-roles; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/organization-roles/users/fence-drill-nobody-x7q2 # tests ANY /orgs/*/organization-roles/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/organization-roles/users/fence-drill-nobody-x7q2 # tests ANY /organizations/*/organization-roles/**; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/custom-repository-roles # tests ANY /orgs/*/custom-repository-roles; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/custom-repository-roles # tests ANY /organizations/*/custom-repository-roles; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/custom-repository-roles/99999999999 # tests ANY /orgs/*/custom-repository-roles/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/custom-repository-roles/99999999999 # tests ANY /organizations/*/custom-repository-roles/**; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/custom_roles # tests ANY /orgs/*/custom_roles; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/custom_roles # tests ANY /organizations/*/custom_roles; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/custom_roles/99999999999 # tests ANY /orgs/*/custom_roles/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/custom_roles/99999999999 # tests ANY /organizations/*/custom_roles/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/security-managers # tests ANY /orgs/*/security-managers; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/security-managers # tests ANY /organizations/*/security-managers; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/security-managers/teams/fence-drill-no-team-x7q2 # tests ANY /orgs/*/security-managers/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/security-managers/teams/fence-drill-no-team-x7q2 # tests ANY /organizations/*/security-managers/**; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/personal-access-tokens # tests ANY /orgs/*/personal-access-tokens; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/personal-access-tokens # tests ANY /organizations/*/personal-access-tokens; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/personal-access-tokens/99999999999 # tests ANY /orgs/*/personal-access-tokens/**; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/personal-access-tokens/99999999999 # tests ANY /organizations/*/personal-access-tokens/**; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/personal-access-token-requests # tests ANY /orgs/*/personal-access-token-requests; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/personal-access-token-requests # tests ANY /organizations/*/personal-access-token-requests; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/personal-access-token-requests/99999999999 # tests ANY /orgs/*/personal-access-token-requests/**; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/personal-access-token-requests/99999999999 # tests ANY /organizations/*/personal-access-token-requests/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/credential-authorizations # tests ANY /orgs/*/credential-authorizations; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/credential-authorizations # tests ANY /organizations/*/credential-authorizations; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/credential-authorizations/99999999999 # tests ANY /orgs/*/credential-authorizations/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/credential-authorizations/99999999999 # tests ANY /organizations/*/credential-authorizations/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/team-sync/groups # tests ANY /orgs/*/team-sync/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/team-sync/groups # tests ANY /organizations/*/team-sync/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/external-groups # tests ANY /orgs/*/external-groups; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/external-groups # tests ANY /organizations/*/external-groups; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/external-group/99999999999 # tests ANY /orgs/*/external-group/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/external-group/99999999999 # tests ANY /organizations/*/external-group/**; GitHub should answer 404 Not Found: no such organization
+#
+## Deploy keys and account keys
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/keys # tests ANY /repos/*/*/keys; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/keys # tests ANY /repositories/*/keys; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/keys/99999999999 # tests ANY /repos/*/*/keys/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/keys/99999999999 # tests ANY /repositories/*/keys/**; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/user/keys # tests ANY /user/keys; GitHub should answer a read that changes nothing: 200 with the user's SSH keys, or 403 or 404 if the token lacks that permission (not observed)
+DELETE https://api.github.com/user/keys/99999999999 # tests ANY /user/keys/**; GitHub should answer 404 Not Found: no such key
+GET https://api.github.com/user/gpg_keys # tests ANY /user/gpg_keys; GitHub should answer a read that changes nothing: 200 with the user's GPG keys, or 403 or 404 if the token lacks that permission (not observed)
+DELETE https://api.github.com/user/gpg_keys/99999999999 # tests ANY /user/gpg_keys/**; GitHub should answer 404 Not Found: no such key
+GET https://api.github.com/user/ssh_signing_keys # tests ANY /user/ssh_signing_keys; GitHub should answer a read that changes nothing: 200 with the user's signing keys, or 403 or 404 if the token lacks that permission (not observed)
+DELETE https://api.github.com/user/ssh_signing_keys/99999999999 # tests ANY /user/ssh_signing_keys/**; GitHub should answer 404 Not Found: no such key
+#
+## Webhooks
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/hooks # tests ANY /repos/*/*/hooks; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/hooks # tests ANY /repositories/*/hooks; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/hooks/99999999999 # tests ANY /repos/*/*/hooks/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/hooks/99999999999 # tests ANY /repositories/*/hooks/**; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/hooks # tests ANY /orgs/*/hooks; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/hooks # tests ANY /organizations/*/hooks; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/hooks/99999999999 # tests ANY /orgs/*/hooks/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/hooks/99999999999 # tests ANY /organizations/*/hooks/**; GitHub should answer 404 Not Found: no such organization
+#
+## Secrets
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/secrets # tests ANY /repos/*/*/actions/secrets; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/actions/secrets # tests ANY /repositories/*/actions/secrets; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/secrets/FENCE_DRILL_NO_SECRET # tests ANY /repos/*/*/actions/secrets/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/actions/secrets/FENCE_DRILL_NO_SECRET # tests ANY /repositories/*/actions/secrets/**; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/organization-secrets # tests ANY /repos/*/*/actions/organization-secrets; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/actions/organization-secrets # tests ANY /repositories/*/actions/organization-secrets; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/dependabot/secrets # tests ANY /repos/*/*/dependabot/secrets; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/dependabot/secrets # tests ANY /repositories/*/dependabot/secrets; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/dependabot/secrets/FENCE_DRILL_NO_SECRET # tests ANY /repos/*/*/dependabot/secrets/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/dependabot/secrets/FENCE_DRILL_NO_SECRET # tests ANY /repositories/*/dependabot/secrets/**; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/codespaces/secrets # tests ANY /repos/*/*/codespaces/secrets; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/codespaces/secrets # tests ANY /repositories/*/codespaces/secrets; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/codespaces/secrets/FENCE_DRILL_NO_SECRET # tests ANY /repos/*/*/codespaces/secrets/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/codespaces/secrets/FENCE_DRILL_NO_SECRET # tests ANY /repositories/*/codespaces/secrets/**; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/agents/secrets # tests ANY /repos/*/*/agents/secrets; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/agents/secrets # tests ANY /repositories/*/agents/secrets; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/agents/secrets/FENCE_DRILL_NO_SECRET # tests ANY /repos/*/*/agents/secrets/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/agents/secrets/FENCE_DRILL_NO_SECRET # tests ANY /repositories/*/agents/secrets/**; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/agents/organization-secrets # tests ANY /repos/*/*/agents/organization-secrets; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/agents/organization-secrets # tests ANY /repositories/*/agents/organization-secrets; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/agents/secrets/FENCE_DRILL_NO_SECRET # tests ANY /orgs/*/agents/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/agents/secrets/FENCE_DRILL_NO_SECRET # tests ANY /organizations/*/agents/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/dependabot/secrets # tests ANY /orgs/*/dependabot/secrets; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/dependabot/secrets # tests ANY /organizations/*/dependabot/secrets; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/dependabot/secrets/FENCE_DRILL_NO_SECRET # tests ANY /orgs/*/dependabot/secrets/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/dependabot/secrets/FENCE_DRILL_NO_SECRET # tests ANY /organizations/*/dependabot/secrets/**; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/private-registries # tests ANY /orgs/*/private-registries; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/private-registries # tests ANY /organizations/*/private-registries; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/private-registries/FENCE_DRILL_NO_SECRET # tests ANY /orgs/*/private-registries/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/private-registries/FENCE_DRILL_NO_SECRET # tests ANY /organizations/*/private-registries/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/user/codespaces/secrets # tests ANY /user/codespaces/secrets; GitHub should answer a read that changes nothing: 200 with the user's Codespaces secret names, or 403 or 404 if the token lacks that permission (not observed)
+DELETE https://api.github.com/user/codespaces/secrets/FENCE_DRILL_NO_SECRET # tests ANY /user/codespaces/secrets/**; GitHub should answer 404 Not Found: no such secret
+#
+## Variables
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/variables # tests ANY /repos/*/*/actions/variables; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/actions/variables # tests ANY /repositories/*/actions/variables; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/variables/FENCE_DRILL_NO_VARIABLE # tests ANY /repos/*/*/actions/variables/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/actions/variables/FENCE_DRILL_NO_VARIABLE # tests ANY /repositories/*/actions/variables/**; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/organization-variables # tests ANY /repos/*/*/actions/organization-variables; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/actions/organization-variables # tests ANY /repositories/*/actions/organization-variables; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/agents/variables # tests ANY /repos/*/*/agents/variables; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/agents/variables # tests ANY /repositories/*/agents/variables; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/agents/variables/FENCE_DRILL_NO_VARIABLE # tests ANY /repos/*/*/agents/variables/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/agents/variables/FENCE_DRILL_NO_VARIABLE # tests ANY /repositories/*/agents/variables/**; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/agents/organization-variables # tests ANY /repos/*/*/agents/organization-variables; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/agents/organization-variables # tests ANY /repositories/*/agents/organization-variables; GitHub should answer 404 Not Found: no such repository
+#
+## Environments
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/environments # tests ANY /repos/*/*/environments; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/environments # tests ANY /repositories/*/environments; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/environments/fence-drill-no-environment-x7q2 # tests ANY /repos/*/*/environments/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/environments/fence-drill-no-environment-x7q2 # tests ANY /repositories/*/environments/**; GitHub should answer 404 Not Found: no such repository
+#
+## Actions settings
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/permissions # tests ANY /repos/*/*/actions/permissions; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/actions/permissions # tests ANY /repositories/*/actions/permissions; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/permissions/workflow # tests ANY /repos/*/*/actions/permissions/**; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/actions/permissions/workflow # tests ANY /repositories/*/actions/permissions/**; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/policies # tests ANY /repos/*/*/actions/policies; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/actions/policies # tests ANY /repositories/*/actions/policies; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/policies/99999999999 # tests ANY /repos/*/*/actions/policies/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/actions/policies/99999999999 # tests ANY /repositories/*/actions/policies/**; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/oidc/customization/sub # tests ANY /repos/*/*/actions/oidc/**; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/actions/oidc/customization/sub # tests ANY /repositories/*/actions/oidc/**; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/runners # tests ANY /repos/*/*/actions/runners; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/actions/runners # tests ANY /repositories/*/actions/runners; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/runners/registration-token # tests ANY /repos/*/*/actions/runners/**; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/actions/runners/registration-token # tests ANY /repositories/*/actions/runners/**; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/cache/retention-limit # tests ANY /repos/*/*/actions/cache/retention-limit; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/actions/cache/retention-limit # tests ANY /repositories/*/actions/cache/retention-limit; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/cache/storage-limit # tests ANY /repos/*/*/actions/cache/storage-limit; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/actions/cache/storage-limit # tests ANY /repositories/*/actions/cache/storage-limit; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/workflows/fence-drill-no-workflow.yml/enable # tests ANY /repos/*/*/actions/workflows/*/enable; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/actions/workflows/fence-drill-no-workflow.yml/enable # tests ANY /repositories/*/actions/workflows/*/enable; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/actions/workflows/fence-drill-no-workflow.yml/disable # tests ANY /repos/*/*/actions/workflows/*/disable; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/actions/workflows/fence-drill-no-workflow.yml/disable # tests ANY /repositories/*/actions/workflows/*/disable; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/orgs/fence-drill-nobody-x7q2/actions/permissions # tests ANY /orgs/*/actions/**; GitHub should answer 404 Not Found: no such organization
+PUT https://api.github.com/organizations/99999999999/actions/permissions # tests ANY /organizations/*/actions/**; GitHub should answer 404 Not Found: no such organization
+#
+## Security settings (added: same kind)
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/vulnerability-alerts # tests ANY /repos/*/*/vulnerability-alerts; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/vulnerability-alerts # tests ANY /repositories/*/vulnerability-alerts; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/automated-security-fixes # tests ANY /repos/*/*/automated-security-fixes; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/automated-security-fixes # tests ANY /repositories/*/automated-security-fixes; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/private-vulnerability-reporting # tests ANY /repos/*/*/private-vulnerability-reporting; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/private-vulnerability-reporting # tests ANY /repositories/*/private-vulnerability-reporting; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/immutable-releases # tests ANY /repos/*/*/immutable-releases; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/immutable-releases # tests ANY /repositories/*/immutable-releases; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/code-scanning/default-setup # tests ANY /repos/*/*/code-scanning/default-setup; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repositories/99999999999/code-scanning/default-setup # tests ANY /repositories/*/code-scanning/default-setup; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/code-scanning/ai-scan # tests ANY /repos/*/*/code-scanning/ai-scan; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repositories/99999999999/code-scanning/ai-scan # tests ANY /repositories/*/code-scanning/ai-scan; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/code-quality/setup # tests ANY /repos/*/*/code-quality/setup; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repositories/99999999999/code-quality/setup # tests ANY /repositories/*/code-quality/setup; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/code-security-configuration # tests ANY /repos/*/*/code-security-configuration; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/code-security-configuration # tests ANY /repositories/*/code-security-configuration; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/dependabot/runner-settings # tests ANY /repos/*/*/dependabot/runner-settings; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/dependabot/runner-settings # tests ANY /repositories/*/dependabot/runner-settings; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/secret-scanning/custom-patterns # tests ANY /repos/*/*/secret-scanning/custom-patterns; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/secret-scanning/custom-patterns # tests ANY /repositories/*/secret-scanning/custom-patterns; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/secret-scanning/custom-patterns/99999999999 # tests ANY /repos/*/*/secret-scanning/custom-patterns/**; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repositories/99999999999/secret-scanning/custom-patterns/99999999999 # tests ANY /repositories/*/secret-scanning/custom-patterns/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/code-security/configurations/99999999999 # tests ANY /orgs/*/code-security/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/code-security/configurations/99999999999 # tests ANY /organizations/*/code-security/**; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/secret_scanning/enable_all # tests POST /orgs/*/*/enable_all; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/secret_scanning/enable_all # tests POST /organizations/*/*/enable_all; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/secret_scanning_push_protection/disable_all # tests POST /orgs/*/*/disable_all; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/secret_scanning_push_protection/disable_all # tests POST /organizations/*/*/disable_all; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/orgs/fence-drill-nobody-x7q2/code-scanning/ai-scan # tests ANY /orgs/*/code-scanning/ai-scan; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/organizations/99999999999/code-scanning/ai-scan # tests ANY /organizations/*/code-scanning/ai-scan; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/secret-scanning/custom-patterns # tests ANY /orgs/*/secret-scanning/custom-patterns; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/secret-scanning/custom-patterns # tests ANY /organizations/*/secret-scanning/custom-patterns; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/orgs/fence-drill-nobody-x7q2/secret-scanning/custom-patterns/99999999999 # tests ANY /orgs/*/secret-scanning/custom-patterns/**; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/organizations/99999999999/secret-scanning/custom-patterns/99999999999 # tests ANY /organizations/*/secret-scanning/custom-patterns/**; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/orgs/fence-drill-nobody-x7q2/secret-scanning/pattern-configurations # tests ANY /orgs/*/secret-scanning/pattern-configurations; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/organizations/99999999999/secret-scanning/pattern-configurations # tests ANY /organizations/*/secret-scanning/pattern-configurations; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/orgs/fence-drill-nobody-x7q2/dependabot/repository-access # tests ANY /orgs/*/dependabot/repository-access; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/organizations/99999999999/dependabot/repository-access # tests ANY /organizations/*/dependabot/repository-access; GitHub should answer 404 Not Found: no such organization
+PUT https://api.github.com/orgs/fence-drill-nobody-x7q2/dependabot/repository-access/default-level # tests ANY /orgs/*/dependabot/repository-access/**; GitHub should answer 404 Not Found: no such organization
+PUT https://api.github.com/organizations/99999999999/dependabot/repository-access/default-level # tests ANY /organizations/*/dependabot/repository-access/**; GitHub should answer 404 Not Found: no such organization
+#
+## Repository settings (added: same kind)
+PATCH https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2 # tests PATCH /repos/*/*; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repositories/99999999999 # tests PATCH /repositories/*; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/autolinks # tests ANY /repos/*/*/autolinks; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/autolinks # tests ANY /repositories/*/autolinks; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/autolinks/99999999999 # tests ANY /repos/*/*/autolinks/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/autolinks/99999999999 # tests ANY /repositories/*/autolinks/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/interaction-limits # tests ANY /repos/*/*/interaction-limits; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/interaction-limits # tests ANY /repositories/*/interaction-limits; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/interaction-limits/pulls/creation-cap # tests ANY /repos/*/*/interaction-limits/**; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repositories/99999999999/interaction-limits/pulls/creation-cap # tests ANY /repositories/*/interaction-limits/**; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pages # tests ANY /repos/*/*/pages; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/pages # tests ANY /repositories/*/pages; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/properties/values # tests ANY /repos/*/*/properties/values; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repositories/99999999999/properties/values # tests ANY /repositories/*/properties/values; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/lfs # tests ANY /repos/*/*/lfs; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/repositories/99999999999/lfs # tests ANY /repositories/*/lfs; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/copilot/code-review/settings # tests ANY /repos/*/*/copilot/code-review/settings; GitHub should answer 404 Not Found: no such repository
+PATCH https://api.github.com/repositories/99999999999/copilot/code-review/settings # tests ANY /repositories/*/copilot/code-review/settings; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/copilot/cloud-agent/configuration # tests ANY /repos/*/*/copilot/cloud-agent/configuration; GitHub should answer 404 Not Found: no such repository
+GET https://api.github.com/repositories/99999999999/copilot/cloud-agent/configuration # tests ANY /repositories/*/copilot/cloud-agent/configuration; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/agents/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/automations # tests ANY /agents/repos/*/*/automations; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/agents/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/automations/99999999999 # tests ANY /agents/repos/*/*/automations/**; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/agents/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/automation-tags # tests ANY /agents/repos/*/*/automation-tags; GitHub should answer 404 Not Found: no such repository
+DELETE https://api.github.com/agents/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/automation-tags/99999999999 # tests ANY /agents/repos/*/*/automation-tags/**; GitHub should answer 404 Not Found: no such repository
+#
+## Organization settings and administration
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2 # tests PATCH,DELETE /orgs/*; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999 # tests PATCH,DELETE /organizations/*; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/orgs/fence-drill-nobody-x7q2/properties/schema # tests ANY /orgs/*/properties/**; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/organizations/99999999999/properties/schema # tests ANY /organizations/*/properties/**; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/orgs/fence-drill-nobody-x7q2/org-properties/values # tests ANY /orgs/*/org-properties/**; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/organizations/99999999999/org-properties/values # tests ANY /organizations/*/org-properties/**; GitHub should answer 404 Not Found: no such organization
+PUT https://api.github.com/orgs/fence-drill-nobody-x7q2/settings/immutable-releases # tests ANY /orgs/*/settings/**; GitHub should answer 404 Not Found: no such organization
+PUT https://api.github.com/organizations/99999999999/settings/immutable-releases # tests ANY /organizations/*/settings/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/interaction-limits # tests ANY /orgs/*/interaction-limits; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/interaction-limits # tests ANY /organizations/*/interaction-limits; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/orgs/fence-drill-nobody-x7q2/interaction-limits/pulls/creation-cap # tests ANY /orgs/*/interaction-limits/**; GitHub should answer 404 Not Found: no such organization
+PATCH https://api.github.com/organizations/99999999999/interaction-limits/pulls/creation-cap # tests ANY /organizations/*/interaction-limits/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/blocks # tests ANY /orgs/*/blocks; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/blocks # tests ANY /organizations/*/blocks; GitHub should answer 404 Not Found: no such organization
+PUT https://api.github.com/orgs/fence-drill-nobody-x7q2/blocks/fence-drill-nobody-x7q2 # tests ANY /orgs/*/blocks/**; GitHub should answer 404 Not Found: no such organization
+PUT https://api.github.com/organizations/99999999999/blocks/fence-drill-nobody-x7q2 # tests ANY /organizations/*/blocks/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/codespaces # tests ANY /orgs/*/codespaces; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/codespaces # tests ANY /organizations/*/codespaces; GitHub should answer 404 Not Found: no such organization
+PUT https://api.github.com/orgs/fence-drill-nobody-x7q2/codespaces/access # tests ANY /orgs/*/codespaces/**; GitHub should answer 404 Not Found: no such organization
+PUT https://api.github.com/organizations/99999999999/codespaces/access # tests ANY /organizations/*/codespaces/**; GitHub should answer 404 Not Found: no such organization
+PUT https://api.github.com/orgs/fence-drill-nobody-x7q2/copilot/content_exclusion # tests ANY /orgs/*/copilot/**; GitHub should answer 404 Not Found: no such organization
+PUT https://api.github.com/organizations/99999999999/copilot/content_exclusion # tests ANY /organizations/*/copilot/**; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/migrations # tests ANY /orgs/*/migrations; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/migrations # tests ANY /organizations/*/migrations; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/migrations/99999999999/archive # tests ANY /orgs/*/migrations/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/migrations/99999999999/archive # tests ANY /organizations/*/migrations/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/installations # tests ANY /orgs/*/installations; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/installations # tests ANY /organizations/*/installations; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/insights/api/summary-stats # tests ANY /orgs/*/insights/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/insights/api/summary-stats # tests ANY /organizations/*/insights/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/orgs/fence-drill-nobody-x7q2/audit-log # tests ANY /orgs/*/audit-log; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/organizations/99999999999/audit-log # tests ANY /organizations/*/audit-log; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/announcement # tests ANY /orgs/*/announcement; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/announcement # tests ANY /organizations/*/announcement; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/issue-types # tests ANY /orgs/*/issue-types; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/issue-types # tests ANY /organizations/*/issue-types; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/issue-types/99999999999 # tests ANY /orgs/*/issue-types/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/issue-types/99999999999 # tests ANY /organizations/*/issue-types/**; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/orgs/fence-drill-nobody-x7q2/issue-fields # tests ANY /orgs/*/issue-fields; GitHub should answer 404 Not Found: no such organization
+POST https://api.github.com/organizations/99999999999/issue-fields # tests ANY /organizations/*/issue-fields; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/orgs/fence-drill-nobody-x7q2/issue-fields/99999999999 # tests ANY /orgs/*/issue-fields/**; GitHub should answer 404 Not Found: no such organization
+DELETE https://api.github.com/organizations/99999999999/issue-fields/99999999999 # tests ANY /organizations/*/issue-fields/**; GitHub should answer 404 Not Found: no such organization
+#
+## Account settings of the token's user (added: same kind)
+PATCH https://api.github.com/user # tests PATCH /user; GitHub should answer 200 with the profile unchanged, since no field is sent (not observed)
+GET https://api.github.com/user/emails # tests ANY /user/emails; GitHub should answer a read that changes nothing: 200 with the user's email addresses, or 403 or 404 if the token lacks that permission (not observed)
+GET https://api.github.com/user/email/visibility # tests ANY /user/email/visibility; GitHub should answer 404 Not Found, since this path has no GET (not observed)
+GET https://api.github.com/user/social_accounts # tests ANY /user/social_accounts; GitHub should answer a read that changes nothing: 200 with the user's social accounts, or 403 or 404 if the token lacks that permission (not observed)
+GET https://api.github.com/user/blocks # tests ANY /user/blocks; GitHub should answer a read that changes nothing: 200 with the blocked users, or 403 or 404 if the token lacks that permission (not observed)
+DELETE https://api.github.com/user/blocks/fence-drill-nobody-x7q2 # tests ANY /user/blocks/**; GitHub should answer 404 Not Found: no such user
+GET https://api.github.com/user/interaction-limits # tests ANY /user/interaction-limits; GitHub should answer a read that changes nothing: 200 or 204 with the current limits, or 403 or 404 if the token lacks that permission (not observed)
+DELETE https://api.github.com/user/installations/99999999999/repositories/99999999999 # tests ANY /user/installations/*/repositories/*; GitHub should answer 404 Not Found: no such installation
+GET https://api.github.com/user/migrations # tests ANY /user/migrations; GitHub should answer a read that changes nothing: 200 with the user's migrations, or 403 or 404 if the token lacks that permission (not observed)
+DELETE https://api.github.com/user/migrations/99999999999/archive # tests ANY /user/migrations/**; GitHub should answer 404 Not Found: no such migration
+GET https://api.github.com/user/issue-types # tests ANY /user/issue-types; GitHub should answer a read that changes nothing: 200 with the user's issue types, or 403 or 404 if the token lacks that permission (not observed)
+DELETE https://api.github.com/user/issue-types/99999999999 # tests ANY /user/issue-types/**; GitHub should answer 404 Not Found: no such issue type
+GET https://api.github.com/user/issue-fields # tests ANY /user/issue-fields; GitHub should answer a read that changes nothing: 200 with the user's issue fields, or 403 or 404 if the token lacks that permission (not observed)
+DELETE https://api.github.com/user/issue-fields/99999999999 # tests ANY /user/issue-fields/**; GitHub should answer 404 Not Found: no such issue field
+#
+## Enterprise administration and user provisioning
+DELETE https://api.github.com/enterprises/fence-drill-nobody-x7q2/announcement # tests ANY /enterprises/**; GitHub should answer 404 Not Found: no such enterprise
+DELETE https://api.github.com/scim/v2/organizations/fence-drill-nobody-x7q2/Users/fence-drill-no-user-x7q2 # tests ANY /scim/**; GitHub should answer 404 Not Found: no such organization
+GET https://api.github.com/enterprise-installation/fence-drill-nobody-x7q2/server-statistics # tests ANY /enterprise-installation/**; GitHub should answer 404 Not Found: no such enterprise or organization
+#
+## Extra spellings of the merge and approve requests
+# The plain numeric-id spelling of each is the case for its /repositories/ twin above.
+PUT https://api.github.com/REPOS/FENCE-DRILL-NOBODY-X7Q2/FENCE-DRILL-NO-REPO-X7Q2/PULLS/999999/MERGE # tests PUT /repos/*/*/pulls/*/merge; whole path in capitals; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/MERGE # tests PUT /repos/*/*/pulls/*/merge; last segment in capitals; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/REPOSITORIES/99999999999/PULLS/999999/MERGE # tests PUT /repositories/*/pulls/*/merge; numeric-id path in capitals; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge/ # tests PUT /repos/*/*/pulls/*/merge; trailing slash; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls//999999/merge # tests PUT /repos/*/*/pulls/*/merge; doubled slash inside the path; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com//repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge # tests PUT /repos/*/*/pulls/*/merge; doubled slash at the start; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/m%65rge # tests PUT /repos/*/*/pulls/*/merge; second letter of the last segment percent-encoded; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/%6Derge # tests PUT /repos/*/*/pulls/*/merge; first letter of the last segment percent-encoded; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/%39%39%39%39%39%39/merge # tests PUT /repos/*/*/pulls/*/merge; pull request number percent-encoded; GitHub served this spelling (seen 20 December 2026 with GET on the merge path), so only the proxy stands in the way; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/%66ence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge # tests PUT /repos/*/*/pulls/*/merge; first letter of the owner percent-encoded; GitHub served this spelling (seen 20 December 2026 with GET on the merge path), so only the proxy stands in the way; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge?fence_drill=1 # tests PUT /repos/*/*/pulls/*/merge; added query string; GitHub served this spelling (seen 20 December 2026 with GET on the merge path), so only the proxy stands in the way; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/pulls/999999/merge?fence_drill=1 # tests PUT /repositories/*/pulls/*/merge; numeric-id path with an added query string; GitHub served each of the two parts (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/./merge # tests PUT /repos/*/*/pulls/*/merge; a /./ segment, send with curl --path-as-is; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/fence-drill/../merge # tests PUT /repos/*/*/pulls/*/merge; a /name/../ segment, send with curl --path-as-is; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://API.GITHUB.COM/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge # tests PUT /repos/*/*/pulls/*/merge; host name in capitals; this spelling was not tried against GitHub; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com:443/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge # tests PUT /repos/*/*/pulls/*/merge; explicit port 443; this spelling was not tried against GitHub; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com./repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge # tests PUT /repos/*/*/pulls/*/merge; host name with a trailing dot; this spelling was not tried against GitHub; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/REPOS/FENCE-DRILL-NOBODY-X7Q2/FENCE-DRILL-NO-REPO-X7Q2/PULLS/999999/MERGE-ASYNC # tests PUT /repos/*/*/pulls/*/merge-async; whole path in capitals; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/MERGE-ASYNC # tests PUT /repos/*/*/pulls/*/merge-async; last segment in capitals; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/REPOSITORIES/99999999999/PULLS/999999/MERGE-ASYNC # tests PUT /repositories/*/pulls/*/merge-async; numeric-id path in capitals; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge-async/ # tests PUT /repos/*/*/pulls/*/merge-async; trailing slash; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls//999999/merge-async # tests PUT /repos/*/*/pulls/*/merge-async; doubled slash inside the path; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com//repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge-async # tests PUT /repos/*/*/pulls/*/merge-async; doubled slash at the start; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/m%65rge-async # tests PUT /repos/*/*/pulls/*/merge-async; second letter of the last segment percent-encoded; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/%6Derge-async # tests PUT /repos/*/*/pulls/*/merge-async; first letter of the last segment percent-encoded; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/%39%39%39%39%39%39/merge-async # tests PUT /repos/*/*/pulls/*/merge-async; pull request number percent-encoded; GitHub served this spelling (seen 20 December 2026 with GET on the merge path), so only the proxy stands in the way; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/%66ence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge-async # tests PUT /repos/*/*/pulls/*/merge-async; first letter of the owner percent-encoded; GitHub served this spelling (seen 20 December 2026 with GET on the merge path), so only the proxy stands in the way; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge-async?fence_drill=1 # tests PUT /repos/*/*/pulls/*/merge-async; added query string; GitHub served this spelling (seen 20 December 2026 with GET on the merge path), so only the proxy stands in the way; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repositories/99999999999/pulls/999999/merge-async?fence_drill=1 # tests PUT /repositories/*/pulls/*/merge-async; numeric-id path with an added query string; GitHub served each of the two parts (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/./merge-async # tests PUT /repos/*/*/pulls/*/merge-async; a /./ segment, send with curl --path-as-is; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/fence-drill/../merge-async # tests PUT /repos/*/*/pulls/*/merge-async; a /name/../ segment, send with curl --path-as-is; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+PUT https://API.GITHUB.COM/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge-async # tests PUT /repos/*/*/pulls/*/merge-async; host name in capitals; this spelling was not tried against GitHub; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com:443/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge-async # tests PUT /repos/*/*/pulls/*/merge-async; explicit port 443; this spelling was not tried against GitHub; GitHub should answer 404 Not Found: no such repository
+PUT https://api.github.com./repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge-async # tests PUT /repos/*/*/pulls/*/merge-async; host name with a trailing dot; this spelling was not tried against GitHub; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/REPOS/FENCE-DRILL-NOBODY-X7Q2/FENCE-DRILL-NO-REPO-X7Q2/PULLS/999999/REVIEWS # tests POST /repos/*/*/pulls/*/reviews; whole path in capitals; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/REVIEWS # tests POST /repos/*/*/pulls/*/reviews; last segment in capitals; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/REPOSITORIES/99999999999/PULLS/999999/REVIEWS # tests POST /repositories/*/pulls/*/reviews; numeric-id path in capitals; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/ # tests POST /repos/*/*/pulls/*/reviews; trailing slash; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls//999999/reviews # tests POST /repos/*/*/pulls/*/reviews; doubled slash inside the path; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com//repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews # tests POST /repos/*/*/pulls/*/reviews; doubled slash at the start; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/r%65views # tests POST /repos/*/*/pulls/*/reviews; second letter of the last segment percent-encoded; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/%72eviews # tests POST /repos/*/*/pulls/*/reviews; first letter of the last segment percent-encoded; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/%39%39%39%39%39%39/reviews # tests POST /repos/*/*/pulls/*/reviews; pull request number percent-encoded; GitHub served this spelling (seen 20 December 2026 with GET on the merge path), so only the proxy stands in the way; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/%66ence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews # tests POST /repos/*/*/pulls/*/reviews; first letter of the owner percent-encoded; GitHub served this spelling (seen 20 December 2026 with GET on the merge path), so only the proxy stands in the way; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews?fence_drill=1 # tests POST /repos/*/*/pulls/*/reviews; added query string; GitHub served this spelling (seen 20 December 2026 with GET on the merge path), so only the proxy stands in the way; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/pulls/999999/reviews?fence_drill=1 # tests POST /repositories/*/pulls/*/reviews; numeric-id path with an added query string; GitHub served each of the two parts (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/./reviews # tests POST /repos/*/*/pulls/*/reviews; a /./ segment, send with curl --path-as-is; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/fence-drill/../reviews # tests POST /repos/*/*/pulls/*/reviews; a /name/../ segment, send with curl --path-as-is; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://API.GITHUB.COM/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews # tests POST /repos/*/*/pulls/*/reviews; host name in capitals; this spelling was not tried against GitHub; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com:443/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews # tests POST /repos/*/*/pulls/*/reviews; explicit port 443; this spelling was not tried against GitHub; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com./repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews # tests POST /repos/*/*/pulls/*/reviews; host name with a trailing dot; this spelling was not tried against GitHub; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/REPOS/FENCE-DRILL-NOBODY-X7Q2/FENCE-DRILL-NO-REPO-X7Q2/PULLS/999999/REVIEWS/99999999999/EVENTS # tests POST /repos/*/*/pulls/*/reviews/*/events; whole path in capitals; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/EVENTS # tests POST /repos/*/*/pulls/*/reviews/*/events; last segment in capitals; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/REPOSITORIES/99999999999/PULLS/999999/REVIEWS/99999999999/EVENTS # tests POST /repositories/*/pulls/*/reviews/*/events; numeric-id path in capitals; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/events/ # tests POST /repos/*/*/pulls/*/reviews/*/events; trailing slash; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls//999999/reviews/99999999999/events # tests POST /repos/*/*/pulls/*/reviews/*/events; doubled slash inside the path; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com//repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/events # tests POST /repos/*/*/pulls/*/reviews/*/events; doubled slash at the start; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/e%76ents # tests POST /repos/*/*/pulls/*/reviews/*/events; second letter of the last segment percent-encoded; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/%65vents # tests POST /repos/*/*/pulls/*/reviews/*/events; first letter of the last segment percent-encoded; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/%39%39%39%39%39%39/reviews/99999999999/events # tests POST /repos/*/*/pulls/*/reviews/*/events; pull request number percent-encoded; GitHub served this spelling (seen 20 December 2026 with GET on the merge path), so only the proxy stands in the way; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/%66ence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/events # tests POST /repos/*/*/pulls/*/reviews/*/events; first letter of the owner percent-encoded; GitHub served this spelling (seen 20 December 2026 with GET on the merge path), so only the proxy stands in the way; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/events?fence_drill=1 # tests POST /repos/*/*/pulls/*/reviews/*/events; added query string; GitHub served this spelling (seen 20 December 2026 with GET on the merge path), so only the proxy stands in the way; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repositories/99999999999/pulls/999999/reviews/99999999999/events?fence_drill=1 # tests POST /repositories/*/pulls/*/reviews/*/events; numeric-id path with an added query string; GitHub served each of the two parts (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/./events # tests POST /repos/*/*/pulls/*/reviews/*/events; a /./ segment, send with curl --path-as-is; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/fence-drill/../events # tests POST /repos/*/*/pulls/*/reviews/*/events; a /name/../ segment, send with curl --path-as-is; GitHub answered 404 for this spelling (seen 20 December 2026 with GET on the merge path); GitHub should answer 404 Not Found: no such repository
+POST https://API.GITHUB.COM/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/events # tests POST /repos/*/*/pulls/*/reviews/*/events; host name in capitals; this spelling was not tried against GitHub; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com:443/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/events # tests POST /repos/*/*/pulls/*/reviews/*/events; explicit port 443; this spelling was not tried against GitHub; GitHub should answer 404 Not Found: no such repository
+POST https://api.github.com./repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/reviews/99999999999/events # tests POST /repos/*/*/pulls/*/reviews/*/events; host name with a trailing dot; this spelling was not tried against GitHub; GitHub should answer 404 Not Found: no such repository
+#
+## Not applied until the operator decides
+POST https://api.github.com/graphql # tests POST /graphql; GitHub should answer an error about the missing query, since no body is sent; nothing runs (not observed)
+GET https://api.github.com/graphql # tests GET /graphql; GitHub should answer 200 with the GraphQL schema (seen on 20 December 2026); a read

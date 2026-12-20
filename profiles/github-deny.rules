@@ -1,0 +1,513 @@
+# GitHub API requests that no agent session may make.
+# Written inside a sandbox and never applied from one. The operator applies each rule by hand on the
+# Mac after the pull request that changes this file is merged. See README.md in this folder.
+#
+# Form of a rule line:  METHODS HOST PATH # reason
+# METHODS is ANY or a comma-separated list in capitals. In PATH, * matches within one path segment
+# and ** matches any depth; a path without a wildcard matches only that path; letter case is ignored.
+# Where GitHub has an endpoint both at /x and below it, the file has a rule for /x and one for /x/**,
+# because the vendor's documentation does not say whether /x/** also matches /x.
+#
+# Every path comes from GitHub's REST documentation at docs.github.com, read on 20 December 2026, in
+# its "Free, Pro & Team" version and, where marked, its "Enterprise Cloud" version. Under each heading,
+# "Docs:" lines name the pages behind that group.
+#
+# GitHub serves repository routes under /repositories/<numeric id>/ as well as /repos/<owner>/<repo>/, and
+# organization routes under /organizations/<numeric id or name>/ as well as /orgs/<name>/. The docs show a
+# few routes in those forms; reads through them worked on 20 December 2026 for every route tried. A rule on
+# one form does not cover the other, so each /repos/*/* and /orgs/* rule is followed by its twin, which
+# assumes the alias holds for routes not tried. A blanket rule on /repositories/** would refuse reads too:
+# GitHub's pagination links use that form. Legacy team routes by numeric id (/teams/<id>/) are under Access.
+#
+## Merging a pull request
+# Docs: https://docs.github.com/en/rest/pulls/pulls
+PUT api.github.com /repos/*/*/pulls/*/merge # merges a pull request; GET on this path only reports whether it is merged and stays allowed
+PUT api.github.com /repositories/*/pulls/*/merge # merges a pull request; GET on this path only reports whether it is merged and stays allowed (the /repositories/<id> form)
+PUT api.github.com /repos/*/*/pulls/*/merge-async # merges a pull request in the background or adds it to a merge queue; GitHub now recommends this endpoint over /merge
+PUT api.github.com /repositories/*/pulls/*/merge-async # merges a pull request in the background or adds it to a merge queue; GitHub now recommends this endpoint over /merge (the /repositories/<id> form)
+#
+## Approving a pull request
+# Docs: https://docs.github.com/en/rest/pulls/reviews
+POST api.github.com /repos/*/*/pulls/*/reviews # creates a review, which approves when its body says APPROVE; a path rule cannot read the body, so comment and request-changes reviews are refused too; GET (list reviews) stays allowed
+POST api.github.com /repositories/*/pulls/*/reviews # creates a review, which approves when its body says APPROVE; a path rule cannot read the body, so comment and request-changes reviews are refused too; GET (list reviews) stays allowed (the /repositories/<id> form)
+POST api.github.com /repos/*/*/pulls/*/reviews/*/events # submits a pending review, which approves when its body says APPROVE
+POST api.github.com /repositories/*/pulls/*/reviews/*/events # submits a pending review, which approves when its body says APPROVE (the /repositories/<id> form)
+PUT api.github.com /repos/*/*/pulls/*/reviews/*/dismissals # dismisses a review, which can clear a blocking request for changes (added: same kind as approving)
+PUT api.github.com /repositories/*/pulls/*/reviews/*/dismissals # dismisses a review, which can clear a blocking request for changes (added: same kind as approving) (the /repositories/<id> form)
+#
+## Other approvals and bypasses (added: same kind as approving)
+# Docs: https://docs.github.com/en/rest/actions/workflow-runs
+# Docs: https://docs.github.com/en/rest/secret-scanning/secret-scanning
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/repos/bypass-requests
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/secret-scanning/delegated-bypass
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/code-scanning/alert-dismissal-requests
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/dependabot/alert-dismissal-requests
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/secret-scanning/alert-dismissal-requests
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/bypass-requests
+POST api.github.com /repos/*/*/actions/runs/*/approve # approves a workflow run from a fork pull request so that it runs
+POST api.github.com /repositories/*/actions/runs/*/approve # approves a workflow run from a fork pull request so that it runs (the /repositories/<id> form)
+POST api.github.com /repos/*/*/actions/runs/*/pending_deployments # approves or rejects deployments waiting for environment reviewers; GET (list pending deployments) stays allowed
+POST api.github.com /repositories/*/actions/runs/*/pending_deployments # approves or rejects deployments waiting for environment reviewers; GET (list pending deployments) stays allowed (the /repositories/<id> form)
+POST api.github.com /repos/*/*/actions/runs/*/deployment_protection_rule # approves or rejects a run waiting on a custom deployment protection rule
+POST api.github.com /repositories/*/actions/runs/*/deployment_protection_rule # approves or rejects a run waiting on a custom deployment protection rule (the /repositories/<id> form)
+POST api.github.com /repos/*/*/secret-scanning/push-protection-bypasses # creates a bypass that lets a commit holding a blocked secret be pushed
+POST api.github.com /repositories/*/secret-scanning/push-protection-bypasses # creates a bypass that lets a commit holding a blocked secret be pushed (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/bypass-requests/** # lists and answers requests to bypass push rules or secret scanning push protection (Enterprise Cloud docs)
+ANY api.github.com /repositories/*/bypass-requests/** # lists and answers requests to bypass push rules or secret scanning push protection (Enterprise Cloud docs) (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/bypass-responses/** # deletes an answer to a secret scanning bypass request (Enterprise Cloud docs)
+ANY api.github.com /repositories/*/bypass-responses/** # deletes an answer to a secret scanning bypass request (Enterprise Cloud docs) (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/dismissal-requests/** # lists and answers requests to dismiss code scanning, Dependabot or secret scanning alerts (Enterprise Cloud docs)
+ANY api.github.com /repositories/*/dismissal-requests/** # lists and answers requests to dismiss code scanning, Dependabot or secret scanning alerts (Enterprise Cloud docs) (the /repositories/<id> form)
+ANY api.github.com /orgs/*/bypass-requests/** # lists requests to bypass push rules or push protection across the organization (Enterprise Cloud docs)
+ANY api.github.com /organizations/*/bypass-requests/** # lists requests to bypass push rules or push protection across the organization (Enterprise Cloud docs) (the /organizations/ form)
+ANY api.github.com /orgs/*/dismissal-requests/** # lists requests to dismiss security alerts across the organization (Enterprise Cloud docs)
+ANY api.github.com /organizations/*/dismissal-requests/** # lists requests to dismiss security alerts across the organization (Enterprise Cloud docs) (the /organizations/ form)
+#
+## Deleting a branch
+# Docs: https://docs.github.com/en/rest/git/refs
+# Docs: https://docs.github.com/en/rest/branches/branches
+DELETE api.github.com /repos/*/*/git/refs/** # deletes a branch or tag; ** because ref names contain slashes; reads use /git/ref/ and /git/matching-refs/ and stay allowed
+DELETE api.github.com /repositories/*/git/refs/** # deletes a branch or tag; ** because ref names contain slashes; reads use /git/ref/ and /git/matching-refs/ and stay allowed (the /repositories/<id> form)
+POST api.github.com /repos/*/*/branches/*/rename # renames a branch, so the old name stops existing; names with a slash are caught by the branches/** rule under Branch protection
+POST api.github.com /repositories/*/branches/*/rename # renames a branch, so the old name stops existing; names with a slash are caught by the branches/** rule under Branch protection (the /repositories/<id> form)
+#
+## Deleting or transferring a repository
+# Docs: https://docs.github.com/en/rest/repos/repos
+DELETE api.github.com /repos/*/* # deletes the repository; GET on this path reads the repository and stays allowed
+DELETE api.github.com /repositories/* # deletes the repository; GET on this path reads the repository and stays allowed (the /repositories/<id> form)
+POST api.github.com /repos/*/*/transfer # transfers the repository to another owner (added: same kind)
+POST api.github.com /repositories/*/transfer # transfers the repository to another owner (added: same kind) (the /repositories/<id> form)
+#
+## Rulesets
+# Docs: https://docs.github.com/en/rest/repos/rules
+# Docs: https://docs.github.com/en/rest/repos/rule-suites
+# Docs: https://docs.github.com/en/rest/orgs/rules
+# Docs: https://docs.github.com/en/rest/orgs/rule-suites
+ANY api.github.com /repos/*/*/rulesets # lists or creates repository rulesets
+ANY api.github.com /repositories/*/rulesets # lists or creates repository rulesets (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/rulesets/** # reads, changes or deletes a repository ruleset, its history and its rule suites
+ANY api.github.com /repositories/*/rulesets/** # reads, changes or deletes a repository ruleset, its history and its rule suites (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/rules/** # reads the rules that apply to a branch
+ANY api.github.com /repositories/*/rules/** # reads the rules that apply to a branch (the /repositories/<id> form)
+ANY api.github.com /orgs/*/rulesets # lists or creates organization rulesets
+ANY api.github.com /organizations/*/rulesets # lists or creates organization rulesets (the /organizations/ form)
+ANY api.github.com /orgs/*/rulesets/** # reads, changes or deletes an organization ruleset, its history and its rule suites
+ANY api.github.com /organizations/*/rulesets/** # reads, changes or deletes an organization ruleset, its history and its rule suites (the /organizations/ form)
+#
+## Branch protection
+# Docs: https://docs.github.com/en/rest/branches/branch-protection
+# Docs: https://docs.github.com/en/rest/branches/branches
+ANY api.github.com /repos/*/*/branches/*/protection # reads, changes or deletes a branch's protection
+ANY api.github.com /repositories/*/branches/*/protection # reads, changes or deletes a branch's protection (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/branches/*/protection/** # reads or changes one part of a branch's protection: reviews, status checks, signatures, admin enforcement, push restrictions
+ANY api.github.com /repositories/*/branches/*/protection/** # reads or changes one part of a branch's protection: reviews, status checks, signatures, admin enforcement, push restrictions (the /repositories/<id> form)
+POST,PUT,PATCH,DELETE api.github.com /repos/*/*/branches/** # every change under branches/, which reaches protection and rename for branch names that contain a slash, where * stops; GET (read a branch) stays allowed, so protection reads on such names are not refused
+POST,PUT,PATCH,DELETE api.github.com /repositories/*/branches/** # every change under branches/, which reaches protection and rename for branch names that contain a slash, where * stops; GET (read a branch) stays allowed, so protection reads on such names are not refused (the /repositories/<id> form)
+#
+## Access: collaborators, members, teams, roles and invitations
+# Docs: https://docs.github.com/en/rest/collaborators/collaborators
+# Docs: https://docs.github.com/en/rest/collaborators/invitations
+# Docs: https://docs.github.com/en/rest/orgs/members
+# Docs: https://docs.github.com/en/rest/codespaces/organizations
+# Docs: https://docs.github.com/en/rest/copilot/copilot-user-management
+# Docs: https://docs.github.com/en/rest/orgs/outside-collaborators
+# Docs: https://docs.github.com/en/rest/teams/teams
+# Docs: https://docs.github.com/en/rest/copilot/copilot-team-customizations
+# Docs: https://docs.github.com/en/rest/teams/members
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/teams/external-groups
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/teams/team-sync
+# Docs: https://docs.github.com/en/rest/orgs/organization-roles
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/custom-roles
+# Docs: https://docs.github.com/en/rest/orgs/security-managers
+# Docs: https://docs.github.com/en/rest/orgs/personal-access-tokens
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/orgs
+ANY api.github.com /repos/*/*/collaborators # lists who has access to the repository
+ANY api.github.com /repositories/*/collaborators # lists who has access to the repository (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/collaborators/** # adds or removes a collaborator, or reads one's permission
+ANY api.github.com /repositories/*/collaborators/** # adds or removes a collaborator, or reads one's permission (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/invitations # lists pending invitations to the repository
+ANY api.github.com /repositories/*/invitations # lists pending invitations to the repository (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/invitations/** # changes or deletes an invitation to the repository
+ANY api.github.com /repositories/*/invitations/** # changes or deletes an invitation to the repository (the /repositories/<id> form)
+ANY api.github.com /user/repository_invitations # lists repository invitations sent to the token's user
+ANY api.github.com /user/repository_invitations/** # accepts or declines an invitation, which can give the token's user access to another repository
+ANY api.github.com /user/memberships/orgs/* # reads or accepts the token's user's membership of an organization
+ANY api.github.com /orgs/*/members # lists the organization's members
+ANY api.github.com /organizations/*/members # lists the organization's members (the /organizations/ form)
+ANY api.github.com /orgs/*/members/** # removes a member, or reads or deletes a member's Codespaces and Copilot seat
+ANY api.github.com /organizations/*/members/** # removes a member, or reads or deletes a member's Codespaces and Copilot seat (the /organizations/ form)
+ANY api.github.com /orgs/*/memberships/** # adds, changes or removes a member's role in the organization
+ANY api.github.com /organizations/*/memberships/** # adds, changes or removes a member's role in the organization (the /organizations/ form)
+ANY api.github.com /orgs/*/invitations # lists or creates invitations to the organization
+ANY api.github.com /organizations/*/invitations # lists or creates invitations to the organization (the /organizations/ form)
+ANY api.github.com /orgs/*/invitations/** # cancels an invitation or reads its teams
+ANY api.github.com /organizations/*/invitations/** # cancels an invitation or reads its teams (the /organizations/ form)
+ANY api.github.com /orgs/*/failed_invitations # lists failed invitations
+ANY api.github.com /organizations/*/failed_invitations # lists failed invitations (the /organizations/ form)
+ANY api.github.com /orgs/*/outside_collaborators # lists outside collaborators
+ANY api.github.com /organizations/*/outside_collaborators # lists outside collaborators (the /organizations/ form)
+ANY api.github.com /orgs/*/outside_collaborators/** # converts a member to an outside collaborator or removes one
+ANY api.github.com /organizations/*/outside_collaborators/** # converts a member to an outside collaborator or removes one (the /organizations/ form)
+ANY api.github.com /orgs/*/teams # lists or creates teams
+ANY api.github.com /organizations/*/teams # lists or creates teams (the /organizations/ form)
+ANY api.github.com /orgs/*/teams/** # changes or deletes a team, its members, its repository permissions and its sync settings
+ANY api.github.com /organizations/*/teams/** # changes or deletes a team, its members, its repository permissions and its sync settings (the /organizations/ form)
+ANY api.github.com /teams/* # reads, changes or deletes a team by numeric id (legacy form of the organization team routes)
+ANY api.github.com /teams/*/** # changes a team's members and repository permissions by numeric team id (legacy form)
+ANY api.github.com /orgs/*/organization-roles # lists organization roles
+ANY api.github.com /organizations/*/organization-roles # lists organization roles (the /organizations/ form)
+ANY api.github.com /orgs/*/organization-roles/** # assigns or removes organization roles for users and teams
+ANY api.github.com /organizations/*/organization-roles/** # assigns or removes organization roles for users and teams (the /organizations/ form)
+ANY api.github.com /orgs/*/custom-repository-roles # lists or creates custom repository roles (Enterprise Cloud docs)
+ANY api.github.com /organizations/*/custom-repository-roles # lists or creates custom repository roles (Enterprise Cloud docs) (the /organizations/ form)
+ANY api.github.com /orgs/*/custom-repository-roles/** # changes or deletes a custom repository role (Enterprise Cloud docs)
+ANY api.github.com /organizations/*/custom-repository-roles/** # changes or deletes a custom repository role (Enterprise Cloud docs) (the /organizations/ form)
+ANY api.github.com /orgs/*/custom_roles # creates or lists custom roles (Enterprise Cloud docs; the listing is documented under /organizations/<id>/custom_roles)
+ANY api.github.com /organizations/*/custom_roles # creates or lists custom roles (Enterprise Cloud docs; the listing is documented under /organizations/<id>/custom_roles) (the /organizations/ form)
+ANY api.github.com /orgs/*/custom_roles/** # changes or deletes a custom role (Enterprise Cloud docs)
+ANY api.github.com /organizations/*/custom_roles/** # changes or deletes a custom role (Enterprise Cloud docs) (the /organizations/ form)
+ANY api.github.com /orgs/*/security-managers # lists security manager teams
+ANY api.github.com /organizations/*/security-managers # lists security manager teams (the /organizations/ form)
+ANY api.github.com /orgs/*/security-managers/** # adds or removes a security manager team
+ANY api.github.com /organizations/*/security-managers/** # adds or removes a security manager team (the /organizations/ form)
+ANY api.github.com /orgs/*/personal-access-tokens # lists or changes fine-grained tokens' access to the organization
+ANY api.github.com /organizations/*/personal-access-tokens # lists or changes fine-grained tokens' access to the organization (the /organizations/ form)
+ANY api.github.com /orgs/*/personal-access-tokens/** # revokes or changes one fine-grained token's access
+ANY api.github.com /organizations/*/personal-access-tokens/** # revokes or changes one fine-grained token's access (the /organizations/ form)
+ANY api.github.com /orgs/*/personal-access-token-requests # lists or answers requests for fine-grained token access
+ANY api.github.com /organizations/*/personal-access-token-requests # lists or answers requests for fine-grained token access (the /organizations/ form)
+ANY api.github.com /orgs/*/personal-access-token-requests/** # answers one request for fine-grained token access
+ANY api.github.com /organizations/*/personal-access-token-requests/** # answers one request for fine-grained token access (the /organizations/ form)
+ANY api.github.com /orgs/*/credential-authorizations # lists credentials authorized for SAML single sign-on (Enterprise Cloud docs)
+ANY api.github.com /organizations/*/credential-authorizations # lists credentials authorized for SAML single sign-on (Enterprise Cloud docs) (the /organizations/ form)
+ANY api.github.com /orgs/*/credential-authorizations/** # revokes credentials authorized for SAML single sign-on (Enterprise Cloud docs)
+ANY api.github.com /organizations/*/credential-authorizations/** # revokes credentials authorized for SAML single sign-on (Enterprise Cloud docs) (the /organizations/ form)
+ANY api.github.com /orgs/*/team-sync/** # reads identity-provider groups for team sync (Enterprise Cloud docs)
+ANY api.github.com /organizations/*/team-sync/** # reads identity-provider groups for team sync (Enterprise Cloud docs) (the /organizations/ form)
+ANY api.github.com /orgs/*/external-groups # lists external identity groups (Enterprise Cloud docs)
+ANY api.github.com /organizations/*/external-groups # lists external identity groups (Enterprise Cloud docs) (the /organizations/ form)
+ANY api.github.com /orgs/*/external-group/** # reads one external identity group (Enterprise Cloud docs)
+ANY api.github.com /organizations/*/external-group/** # reads one external identity group (Enterprise Cloud docs) (the /organizations/ form)
+#
+## Deploy keys and account keys
+# Docs: https://docs.github.com/en/rest/deploy-keys/deploy-keys
+# Docs: https://docs.github.com/en/rest/users/keys
+# Docs: https://docs.github.com/en/rest/users/gpg-keys
+# Docs: https://docs.github.com/en/rest/users/ssh-signing-keys
+ANY api.github.com /repos/*/*/keys # lists or adds deploy keys; an added key can push
+ANY api.github.com /repositories/*/keys # lists or adds deploy keys; an added key can push (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/keys/** # reads or deletes a deploy key
+ANY api.github.com /repositories/*/keys/** # reads or deletes a deploy key (the /repositories/<id> form)
+ANY api.github.com /user/keys # lists or adds SSH keys on the token's user; an added key can push as that user (added: same kind)
+ANY api.github.com /user/keys/** # reads or deletes one of the token's user's SSH keys (added: same kind)
+ANY api.github.com /user/gpg_keys # lists or adds GPG keys that mark commits as verified for the token's user (added: same kind)
+ANY api.github.com /user/gpg_keys/** # reads or deletes one GPG key (added: same kind)
+ANY api.github.com /user/ssh_signing_keys # lists or adds SSH signing keys for the token's user (added: same kind)
+ANY api.github.com /user/ssh_signing_keys/** # reads or deletes one SSH signing key (added: same kind)
+#
+## Webhooks
+# Docs: https://docs.github.com/en/rest/repos/webhooks
+# Docs: https://docs.github.com/en/rest/orgs/webhooks
+ANY api.github.com /repos/*/*/hooks # lists or creates repository webhooks
+ANY api.github.com /repositories/*/hooks # lists or creates repository webhooks (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/hooks/** # reads, changes, deletes, pings, tests or redelivers a repository webhook, and reads its deliveries
+ANY api.github.com /repositories/*/hooks/** # reads, changes, deletes, pings, tests or redelivers a repository webhook, and reads its deliveries (the /repositories/<id> form)
+ANY api.github.com /orgs/*/hooks # lists or creates organization webhooks
+ANY api.github.com /organizations/*/hooks # lists or creates organization webhooks (the /organizations/ form)
+ANY api.github.com /orgs/*/hooks/** # reads, changes, deletes, pings or redelivers an organization webhook, and reads its deliveries
+ANY api.github.com /organizations/*/hooks/** # reads, changes, deletes, pings or redelivers an organization webhook, and reads its deliveries (the /organizations/ form)
+#
+## Secrets
+# Docs: https://docs.github.com/en/rest/actions/secrets
+# Docs: https://docs.github.com/en/rest/dependabot/secrets
+# Docs: https://docs.github.com/en/rest/codespaces/repository-secrets
+# Docs: https://docs.github.com/en/rest/agents/secrets
+# Docs: https://docs.github.com/en/rest/agents/variables
+# Docs: https://docs.github.com/en/rest/private-registries/organization-configurations
+# Docs: https://docs.github.com/en/rest/codespaces/secrets
+ANY api.github.com /repos/*/*/actions/secrets # lists repository Actions secrets
+ANY api.github.com /repositories/*/actions/secrets # lists repository Actions secrets (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/secrets/** # reads the public key, or creates, changes or deletes a repository Actions secret
+ANY api.github.com /repositories/*/actions/secrets/** # reads the public key, or creates, changes or deletes a repository Actions secret (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/organization-secrets # lists organization Actions secrets shared with the repository
+ANY api.github.com /repositories/*/actions/organization-secrets # lists organization Actions secrets shared with the repository (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/dependabot/secrets # lists repository Dependabot secrets
+ANY api.github.com /repositories/*/dependabot/secrets # lists repository Dependabot secrets (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/dependabot/secrets/** # reads the public key, or creates, changes or deletes a repository Dependabot secret
+ANY api.github.com /repositories/*/dependabot/secrets/** # reads the public key, or creates, changes or deletes a repository Dependabot secret (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/codespaces/secrets # lists repository Codespaces secrets
+ANY api.github.com /repositories/*/codespaces/secrets # lists repository Codespaces secrets (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/codespaces/secrets/** # reads the public key, or creates, changes or deletes a repository Codespaces secret
+ANY api.github.com /repositories/*/codespaces/secrets/** # reads the public key, or creates, changes or deletes a repository Codespaces secret (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/agents/secrets # lists repository agent secrets
+ANY api.github.com /repositories/*/agents/secrets # lists repository agent secrets (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/agents/secrets/** # reads the public key, or creates, changes or deletes a repository agent secret
+ANY api.github.com /repositories/*/agents/secrets/** # reads the public key, or creates, changes or deletes a repository agent secret (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/agents/organization-secrets # lists organization agent secrets shared with the repository
+ANY api.github.com /repositories/*/agents/organization-secrets # lists organization agent secrets shared with the repository (the /repositories/<id> form)
+ANY api.github.com /orgs/*/agents/** # every organization agent secret and variable, and which repositories may use them
+ANY api.github.com /organizations/*/agents/** # every organization agent secret and variable, and which repositories may use them (the /organizations/ form)
+ANY api.github.com /orgs/*/dependabot/secrets # lists organization Dependabot secrets
+ANY api.github.com /organizations/*/dependabot/secrets # lists organization Dependabot secrets (the /organizations/ form)
+ANY api.github.com /orgs/*/dependabot/secrets/** # creates, changes or deletes an organization Dependabot secret or its repository list
+ANY api.github.com /organizations/*/dependabot/secrets/** # creates, changes or deletes an organization Dependabot secret or its repository list (the /organizations/ form)
+ANY api.github.com /orgs/*/private-registries # lists or creates private registry configurations, which hold registry credentials
+ANY api.github.com /organizations/*/private-registries # lists or creates private registry configurations, which hold registry credentials (the /organizations/ form)
+ANY api.github.com /orgs/*/private-registries/** # reads the public key, or changes or deletes a private registry configuration
+ANY api.github.com /organizations/*/private-registries/** # reads the public key, or changes or deletes a private registry configuration (the /organizations/ form)
+ANY api.github.com /user/codespaces/secrets # lists the token's user's Codespaces secrets
+ANY api.github.com /user/codespaces/secrets/** # creates, changes or deletes one of the token's user's Codespaces secrets or its repository list
+#
+## Variables
+# Docs: https://docs.github.com/en/rest/actions/variables
+# Docs: https://docs.github.com/en/rest/agents/variables
+ANY api.github.com /repos/*/*/actions/variables # lists or creates repository Actions variables
+ANY api.github.com /repositories/*/actions/variables # lists or creates repository Actions variables (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/variables/** # reads, changes or deletes a repository Actions variable
+ANY api.github.com /repositories/*/actions/variables/** # reads, changes or deletes a repository Actions variable (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/organization-variables # lists organization Actions variables shared with the repository
+ANY api.github.com /repositories/*/actions/organization-variables # lists organization Actions variables shared with the repository (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/agents/variables # lists or creates repository agent variables
+ANY api.github.com /repositories/*/agents/variables # lists or creates repository agent variables (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/agents/variables/** # reads, changes or deletes a repository agent variable
+ANY api.github.com /repositories/*/agents/variables/** # reads, changes or deletes a repository agent variable (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/agents/organization-variables # lists organization agent variables shared with the repository
+ANY api.github.com /repositories/*/agents/organization-variables # lists organization agent variables shared with the repository (the /repositories/<id> form)
+#
+## Environments
+# Docs: https://docs.github.com/en/rest/deployments/environments
+# Docs: https://docs.github.com/en/rest/actions/secrets
+# Docs: https://docs.github.com/en/rest/actions/variables
+# Docs: https://docs.github.com/en/rest/deployments/branch-policies
+# Docs: https://docs.github.com/en/rest/deployments/protection-rules
+ANY api.github.com /repos/*/*/environments # lists environments
+ANY api.github.com /repositories/*/environments # lists environments (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/environments/** # creates, changes or deletes an environment, its protection rules, deployment branch policies, secrets and variables
+ANY api.github.com /repositories/*/environments/** # creates, changes or deletes an environment, its protection rules, deployment branch policies, secrets and variables (the /repositories/<id> form)
+#
+## Actions settings
+# Docs: https://docs.github.com/en/rest/actions/permissions
+# Docs: https://docs.github.com/en/rest/actions/policies
+# Docs: https://docs.github.com/en/rest/actions/oidc
+# Docs: https://docs.github.com/en/rest/actions/self-hosted-runners
+# Docs: https://docs.github.com/en/rest/actions/cache
+# Docs: https://docs.github.com/en/rest/actions/workflows
+# Docs: https://docs.github.com/en/rest/actions/hosted-runners
+# Docs: https://docs.github.com/en/rest/actions/secrets
+# Docs: https://docs.github.com/en/rest/actions/self-hosted-runner-groups
+# Docs: https://docs.github.com/en/rest/actions/variables
+ANY api.github.com /repos/*/*/actions/permissions # reads or sets whether Actions runs and which actions are allowed
+ANY api.github.com /repositories/*/actions/permissions # reads or sets whether Actions runs and which actions are allowed (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/permissions/** # reads or sets Actions access, allowed actions, workflow token permissions, fork approvals and retention
+ANY api.github.com /repositories/*/actions/permissions/** # reads or sets Actions access, allowed actions, workflow token permissions, fork approvals and retention (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/policies # lists or creates Actions policies
+ANY api.github.com /repositories/*/actions/policies # lists or creates Actions policies (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/policies/** # reads, changes or deletes an Actions policy
+ANY api.github.com /repositories/*/actions/policies/** # reads, changes or deletes an Actions policy (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/oidc/** # reads or sets the OpenID Connect subject claim template
+ANY api.github.com /repositories/*/actions/oidc/** # reads or sets the OpenID Connect subject claim template (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/runners # lists self-hosted runners
+ANY api.github.com /repositories/*/actions/runners # lists self-hosted runners (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/runners/** # registers, configures or removes self-hosted runners and their labels
+ANY api.github.com /repositories/*/actions/runners/** # registers, configures or removes self-hosted runners and their labels (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/cache/retention-limit # reads or sets the Actions cache retention limit
+ANY api.github.com /repositories/*/actions/cache/retention-limit # reads or sets the Actions cache retention limit (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/cache/storage-limit # reads or sets the Actions cache storage limit
+ANY api.github.com /repositories/*/actions/cache/storage-limit # reads or sets the Actions cache storage limit (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/workflows/*/enable # turns a workflow on (added: same kind)
+ANY api.github.com /repositories/*/actions/workflows/*/enable # turns a workflow on (added: same kind) (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/actions/workflows/*/disable # turns a workflow off (added: same kind)
+ANY api.github.com /repositories/*/actions/workflows/*/disable # turns a workflow off (added: same kind) (the /repositories/<id> form)
+ANY api.github.com /orgs/*/actions/** # every organization Actions setting: permissions, policies, OpenID Connect, runners, runner groups, hosted runners, secrets, variables and cache limits
+ANY api.github.com /organizations/*/actions/** # every organization Actions setting: permissions, policies, OpenID Connect, runners, runner groups, hosted runners, secrets, variables and cache limits (the /organizations/ form)
+#
+## Security settings (added: same kind)
+# Docs: https://docs.github.com/en/rest/repos/repos
+# Docs: https://docs.github.com/en/rest/code-scanning/code-scanning
+# Docs: https://docs.github.com/en/rest/code-quality/code-quality
+# Docs: https://docs.github.com/en/rest/code-security/configurations
+# Docs: https://docs.github.com/en/rest/dependabot/runner-settings
+# Docs: https://docs.github.com/en/rest/secret-scanning/custom-patterns
+# Docs: https://docs.github.com/en/rest/secret-scanning/push-protection
+# Docs: https://docs.github.com/en/rest/dependabot/repository-access
+ANY api.github.com /repos/*/*/vulnerability-alerts # turns Dependabot alerts on or off
+ANY api.github.com /repositories/*/vulnerability-alerts # turns Dependabot alerts on or off (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/automated-security-fixes # turns Dependabot security updates on or off
+ANY api.github.com /repositories/*/automated-security-fixes # turns Dependabot security updates on or off (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/private-vulnerability-reporting # turns private vulnerability reporting on or off
+ANY api.github.com /repositories/*/private-vulnerability-reporting # turns private vulnerability reporting on or off (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/immutable-releases # turns immutable releases on or off
+ANY api.github.com /repositories/*/immutable-releases # turns immutable releases on or off (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/code-scanning/default-setup # reads or changes the code scanning default setup
+ANY api.github.com /repositories/*/code-scanning/default-setup # reads or changes the code scanning default setup (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/code-scanning/ai-scan # reads or changes AI Scan enablement
+ANY api.github.com /repositories/*/code-scanning/ai-scan # reads or changes AI Scan enablement (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/code-quality/setup # reads or changes the code quality setup
+ANY api.github.com /repositories/*/code-quality/setup # reads or changes the code quality setup (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/code-security-configuration # reads which code security configuration applies to the repository
+ANY api.github.com /repositories/*/code-security-configuration # reads which code security configuration applies to the repository (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/dependabot/runner-settings # reads or changes where Dependabot runs
+ANY api.github.com /repositories/*/dependabot/runner-settings # reads or changes where Dependabot runs (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/secret-scanning/custom-patterns # lists, creates or deletes repository secret scanning patterns
+ANY api.github.com /repositories/*/secret-scanning/custom-patterns # lists, creates or deletes repository secret scanning patterns (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/secret-scanning/custom-patterns/** # changes a repository secret scanning pattern or runs a dry run
+ANY api.github.com /repositories/*/secret-scanning/custom-patterns/** # changes a repository secret scanning pattern or runs a dry run (the /repositories/<id> form)
+ANY api.github.com /orgs/*/code-security/** # creates, changes, attaches or deletes code security configurations
+ANY api.github.com /organizations/*/code-security/** # creates, changes, attaches or deletes code security configurations (the /organizations/ form)
+POST api.github.com /orgs/*/*/enable_all # turns a security feature on for every repository in the organization
+POST api.github.com /organizations/*/*/enable_all # turns a security feature on for every repository in the organization (the /organizations/ form)
+POST api.github.com /orgs/*/*/disable_all # turns a security feature off for every repository in the organization
+POST api.github.com /organizations/*/*/disable_all # turns a security feature off for every repository in the organization (the /organizations/ form)
+ANY api.github.com /orgs/*/code-scanning/ai-scan # reads or changes the organization AI Scan setting
+ANY api.github.com /organizations/*/code-scanning/ai-scan # reads or changes the organization AI Scan setting (the /organizations/ form)
+ANY api.github.com /orgs/*/secret-scanning/custom-patterns # lists, creates or deletes organization secret scanning patterns
+ANY api.github.com /organizations/*/secret-scanning/custom-patterns # lists, creates or deletes organization secret scanning patterns (the /organizations/ form)
+ANY api.github.com /orgs/*/secret-scanning/custom-patterns/** # changes an organization secret scanning pattern or runs a dry run
+ANY api.github.com /organizations/*/secret-scanning/custom-patterns/** # changes an organization secret scanning pattern or runs a dry run (the /organizations/ form)
+ANY api.github.com /orgs/*/secret-scanning/pattern-configurations # reads or changes which secret scanning patterns push protection enforces
+ANY api.github.com /organizations/*/secret-scanning/pattern-configurations # reads or changes which secret scanning patterns push protection enforces (the /organizations/ form)
+ANY api.github.com /orgs/*/dependabot/repository-access # reads or changes which repositories Dependabot may reach
+ANY api.github.com /organizations/*/dependabot/repository-access # reads or changes which repositories Dependabot may reach (the /organizations/ form)
+ANY api.github.com /orgs/*/dependabot/repository-access/** # sets Dependabot's default repository access
+ANY api.github.com /organizations/*/dependabot/repository-access/** # sets Dependabot's default repository access (the /organizations/ form)
+#
+## Repository settings (added: same kind)
+# Docs: https://docs.github.com/en/rest/repos/repos
+# Docs: https://docs.github.com/en/rest/repos/autolinks
+# Docs: https://docs.github.com/en/rest/interactions/repos
+# Docs: https://docs.github.com/en/rest/pages/pages
+# Docs: https://docs.github.com/en/rest/repos/custom-properties
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/repos/lfs
+# Docs: https://docs.github.com/en/rest/copilot/copilot-code-review
+# Docs: https://docs.github.com/en/rest/copilot/copilot-cloud-agent-management
+# Docs: https://docs.github.com/en/rest/agent-automations/agent-automations
+PATCH api.github.com /repos/*/* # changes repository settings: name, visibility, default branch, archiving, merge options, security and analysis; GET reads the repository and stays allowed
+PATCH api.github.com /repositories/* # changes repository settings: name, visibility, default branch, archiving, merge options, security and analysis; GET reads the repository and stays allowed (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/autolinks # lists or creates autolink references
+ANY api.github.com /repositories/*/autolinks # lists or creates autolink references (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/autolinks/** # reads or deletes an autolink reference
+ANY api.github.com /repositories/*/autolinks/** # reads or deletes an autolink reference (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/interaction-limits # reads, sets or removes interaction limits
+ANY api.github.com /repositories/*/interaction-limits # reads, sets or removes interaction limits (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/interaction-limits/** # reads or changes the pull request creation cap and its bypass list
+ANY api.github.com /repositories/*/interaction-limits/** # reads or changes the pull request creation cap and its bypass list (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/pages # creates, changes or deletes the Pages site settings; Pages builds and deployments below this path are not covered
+ANY api.github.com /repositories/*/pages # creates, changes or deletes the Pages site settings; Pages builds and deployments below this path are not covered (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/properties/values # reads or changes custom property values, which organization rulesets use to choose repositories
+ANY api.github.com /repositories/*/properties/values # reads or changes custom property values, which organization rulesets use to choose repositories (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/lfs # turns Git LFS on or off (Enterprise Cloud docs)
+ANY api.github.com /repositories/*/lfs # turns Git LFS on or off (Enterprise Cloud docs) (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/copilot/code-review/settings # reads or changes Copilot code review settings
+ANY api.github.com /repositories/*/copilot/code-review/settings # reads or changes Copilot code review settings (the /repositories/<id> form)
+ANY api.github.com /repos/*/*/copilot/cloud-agent/configuration # reads the Copilot cloud agent configuration
+ANY api.github.com /repositories/*/copilot/cloud-agent/configuration # reads the Copilot cloud agent configuration (the /repositories/<id> form)
+ANY api.github.com /agents/repos/*/*/automations # lists or creates agent automations, which start agent work on triggers
+ANY api.github.com /agents/repos/*/*/automations/** # changes, deletes, tags or runs an agent automation, or reads its configuration
+ANY api.github.com /agents/repos/*/*/automation-tags # lists or creates automation tags
+ANY api.github.com /agents/repos/*/*/automation-tags/** # changes or deletes an automation tag
+#
+## Organization settings and administration
+# Docs: https://docs.github.com/en/rest/orgs/orgs
+# Docs: https://docs.github.com/en/rest/orgs/custom-properties
+# Docs: https://docs.github.com/en/rest/orgs/network-configurations
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/billing/billing
+# Docs: https://docs.github.com/en/rest/interactions/orgs
+# Docs: https://docs.github.com/en/rest/orgs/blocking
+# Docs: https://docs.github.com/en/rest/codespaces/organizations
+# Docs: https://docs.github.com/en/rest/codespaces/organization-secrets
+# Docs: https://docs.github.com/en/rest/copilot/copilot-code-review
+# Docs: https://docs.github.com/en/rest/copilot/copilot-coding-agent-management
+# Docs: https://docs.github.com/en/rest/copilot/copilot-content-exclusion-management
+# Docs: https://docs.github.com/en/rest/copilot/copilot-usage-metrics
+# Docs: https://docs.github.com/en/rest/copilot/copilot-user-management
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/copilot/copilot-feature-policy-management
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/copilot/copilot-model-policy-management
+# Docs: https://docs.github.com/en/rest/migrations/orgs
+# Docs: https://docs.github.com/en/rest/orgs/api-insights
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/announcement-banners/organizations
+# Docs: https://docs.github.com/en/rest/orgs/issue-types
+# Docs: https://docs.github.com/en/rest/orgs/issue-fields
+PATCH,DELETE api.github.com /orgs/* # changes the organization's settings or deletes the organization; GET reads it and stays allowed
+PATCH,DELETE api.github.com /organizations/* # changes the organization's settings or deletes the organization; GET reads it and stays allowed (the /organizations/ form)
+ANY api.github.com /orgs/*/properties/** # reads or changes custom property definitions and values, which rulesets use to choose repositories
+ANY api.github.com /organizations/*/properties/** # reads or changes custom property definitions and values, which rulesets use to choose repositories (the /organizations/ form)
+ANY api.github.com /orgs/*/org-properties/** # reads or changes organization custom property values (Enterprise Cloud docs list it only under /organizations/; this /orgs/ form is inferred from the alias, not documented)
+ANY api.github.com /organizations/*/org-properties/** # reads or changes organization custom property values (Enterprise Cloud docs list it only under /organizations/; this /orgs/ form is inferred from the alias, not documented) (the /organizations/ form)
+ANY api.github.com /orgs/*/settings/** # network configurations, immutable release settings and billing budgets
+ANY api.github.com /organizations/*/settings/** # network configurations, immutable release settings and billing budgets (the /organizations/ form)
+ANY api.github.com /orgs/*/interaction-limits # reads, sets or removes organization interaction limits
+ANY api.github.com /organizations/*/interaction-limits # reads, sets or removes organization interaction limits (the /organizations/ form)
+ANY api.github.com /orgs/*/interaction-limits/** # reads or changes the organization's pull request creation cap
+ANY api.github.com /organizations/*/interaction-limits/** # reads or changes the organization's pull request creation cap (the /organizations/ form)
+ANY api.github.com /orgs/*/blocks # lists users blocked by the organization
+ANY api.github.com /organizations/*/blocks # lists users blocked by the organization (the /organizations/ form)
+ANY api.github.com /orgs/*/blocks/** # blocks or unblocks a user for the organization
+ANY api.github.com /organizations/*/blocks/** # blocks or unblocks a user for the organization (the /organizations/ form)
+ANY api.github.com /orgs/*/codespaces # lists the organization's codespaces
+ANY api.github.com /organizations/*/codespaces # lists the organization's codespaces (the /organizations/ form)
+ANY api.github.com /orgs/*/codespaces/** # Codespaces access settings and organization Codespaces secrets
+ANY api.github.com /organizations/*/codespaces/** # Codespaces access settings and organization Codespaces secrets (the /organizations/ form)
+ANY api.github.com /orgs/*/copilot/** # Copilot settings, policies, seats, content exclusion, coding agent permissions and usage reports
+ANY api.github.com /organizations/*/copilot/** # Copilot settings, policies, seats, content exclusion, coding agent permissions and usage reports (the /organizations/ form)
+ANY api.github.com /orgs/*/migrations # lists or starts organization migrations, which can lock repositories
+ANY api.github.com /organizations/*/migrations # lists or starts organization migrations, which can lock repositories (the /organizations/ form)
+ANY api.github.com /orgs/*/migrations/** # reads, downloads or deletes a migration archive, or unlocks a repository
+ANY api.github.com /organizations/*/migrations/** # reads, downloads or deletes a migration archive, or unlocks a repository (the /organizations/ form)
+ANY api.github.com /orgs/*/installations # lists GitHub App installations on the organization
+ANY api.github.com /organizations/*/installations # lists GitHub App installations on the organization (the /organizations/ form)
+ANY api.github.com /orgs/*/insights/** # reads API usage insights for the organization
+ANY api.github.com /organizations/*/insights/** # reads API usage insights for the organization (the /organizations/ form)
+ANY api.github.com /orgs/*/audit-log # reads the organization audit log (Enterprise Cloud docs)
+ANY api.github.com /organizations/*/audit-log # reads the organization audit log (Enterprise Cloud docs) (the /organizations/ form)
+ANY api.github.com /orgs/*/announcement # reads, sets or removes the organization announcement banner (Enterprise Cloud docs)
+ANY api.github.com /organizations/*/announcement # reads, sets or removes the organization announcement banner (Enterprise Cloud docs) (the /organizations/ form)
+ANY api.github.com /orgs/*/issue-types # lists or creates organization issue types
+ANY api.github.com /organizations/*/issue-types # lists or creates organization issue types (the /organizations/ form)
+ANY api.github.com /orgs/*/issue-types/** # changes or deletes an organization issue type
+ANY api.github.com /organizations/*/issue-types/** # changes or deletes an organization issue type (the /organizations/ form)
+ANY api.github.com /orgs/*/issue-fields # lists or creates organization issue fields
+ANY api.github.com /organizations/*/issue-fields # lists or creates organization issue fields (the /organizations/ form)
+ANY api.github.com /orgs/*/issue-fields/** # changes or deletes an organization issue field
+ANY api.github.com /organizations/*/issue-fields/** # changes or deletes an organization issue field (the /organizations/ form)
+#
+## Account settings of the token's user (added: same kind)
+# Docs: https://docs.github.com/en/rest/users/users
+# Docs: https://docs.github.com/en/rest/users/emails
+# Docs: https://docs.github.com/en/rest/users/social-accounts
+# Docs: https://docs.github.com/en/rest/users/blocking
+# Docs: https://docs.github.com/en/rest/interactions/user
+# Docs: https://docs.github.com/en/rest/apps/installations
+# Docs: https://docs.github.com/en/rest/migrations/users
+# Docs: https://docs.github.com/en/rest/users/issue-types
+# Docs: https://docs.github.com/en/rest/users/issue-fields
+PATCH api.github.com /user # changes the token's user's profile; GET reads the user and stays allowed (gh uses it)
+ANY api.github.com /user/emails # lists, adds or removes the token's user's email addresses
+ANY api.github.com /user/email/visibility # sets whether the primary email address is public
+ANY api.github.com /user/social_accounts # lists, adds or removes social accounts on the profile
+ANY api.github.com /user/blocks # lists users the token's user has blocked
+ANY api.github.com /user/blocks/** # blocks or unblocks a user
+ANY api.github.com /user/interaction-limits # reads, sets or removes interaction limits on the user's public repositories
+ANY api.github.com /user/installations/*/repositories/* # adds or removes a repository from a GitHub App installation, which grants or ends the app's access
+ANY api.github.com /user/migrations # lists or starts user migrations, which can lock repositories
+ANY api.github.com /user/migrations/** # reads, downloads or deletes a migration archive, or unlocks a repository
+ANY api.github.com /user/issue-types # lists or creates the user's issue types
+ANY api.github.com /user/issue-types/** # changes or deletes one of the user's issue types
+ANY api.github.com /user/issue-fields # lists or creates the user's issue fields
+ANY api.github.com /user/issue-fields/** # changes or deletes one of the user's issue fields
+#
+## Enterprise administration and user provisioning
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/enterprise-admin
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/enterprise-teams
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/scim/scim
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/enterprise-admin/admin-stats
+# /enterprises/ endpoints appear on 47 docs pages, 29 of them outside the two categories above (Actions, billing, Copilot, secret scanning and more); /enterprises/** covers them all.
+ANY api.github.com /enterprises/** # every enterprise endpoint is enterprise administration: settings, policies, rulesets, runners, members, billing, audit log (Enterprise Cloud docs)
+ANY api.github.com /scim/** # provisions and removes users and groups through SCIM (Enterprise Cloud docs)
+ANY api.github.com /enterprise-installation/** # reads server statistics for an enterprise or organization (Enterprise Cloud docs)
+#
+## Not applied until the operator decides
+# Do not apply these rules yet. They are here so the cost can be weighed; README.md says what they would break.
+# gh pr merge sends a GraphQL mutation to POST /graphql, the one address for every GraphQL operation,
+# so no path rule can tell a merge from a read there.
+POST api.github.com /graphql # every GraphQL operation, reads included, goes to this one address, so this refuses gh pr merge and also gh pr create, comment, view, list, status and checks; see README.md
+GET api.github.com /graphql # GitHub also answers GraphQL queries sent with GET (seen on 20 December 2026); whether it accepts mutations by GET was not tested (added)
