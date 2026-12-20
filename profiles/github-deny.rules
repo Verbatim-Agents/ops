@@ -409,8 +409,11 @@ ANY api.github.com /agents/repos/*/*/automation-tags/** # changes or deletes an 
 ## Organization settings and administration
 # Docs: https://docs.github.com/en/rest/orgs/orgs
 # Docs: https://docs.github.com/en/rest/orgs/custom-properties
+# Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/orgs/custom-properties-for-orgs
 # Docs: https://docs.github.com/en/rest/orgs/network-configurations
 # Docs: https://docs.github.com/en/enterprise-cloud@latest/rest/billing/billing
+# Docs: https://docs.github.com/en/rest/billing/budgets
+# Docs: https://docs.github.com/en/rest/billing/usage
 # Docs: https://docs.github.com/en/rest/interactions/orgs
 # Docs: https://docs.github.com/en/rest/orgs/blocking
 # Docs: https://docs.github.com/en/rest/codespaces/organizations
@@ -509,5 +512,6 @@ ANY api.github.com /enterprise-installation/** # reads server statistics for an 
 # Do not apply these rules yet. They are here so the cost can be weighed; README.md says what they would break.
 # gh pr merge sends a GraphQL mutation to POST /graphql, the one address for every GraphQL operation,
 # so no path rule can tell a merge from a read there.
+# Docs: https://docs.github.com/en/graphql/guides/forming-calls-with-graphql
 POST api.github.com /graphql # every GraphQL operation, reads included, goes to this one address, so this refuses gh pr merge and also gh pr create, comment, view, list, status and checks; see README.md
-GET api.github.com /graphql # GitHub also answers GraphQL queries sent with GET (seen on 20 December 2026); whether it accepts mutations by GET was not tested (added)
+GET api.github.com /graphql # GitHub's docs say GET is only for introspection, but a GET carrying a query in its query string was answered on 20 December 2026; whether a mutation by GET is accepted was not tested (added)

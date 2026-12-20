@@ -57,7 +57,7 @@ The same reference documents `sbx policy check http --method METHOD URL`, which 
 
 ## The GraphQL address
 
-`gh pr merge` does not use the REST merge path. It sends a `mergePullRequest` mutation (or `enablePullRequestAutoMerge` with `--auto`) to `POST https://api.github.com/graphql`. Every GraphQL operation, reads included, goes to that one address, so a path rule cannot tell a merge from a read there. The rule for `POST /graphql` therefore sits in the rules file under the heading "Not applied until the operator decides". A `GET /graphql` rule sits next to it: on 20 December 2026, GitHub answered a GraphQL query sent with GET, so a POST-only rule would leave GET open. Whether GitHub accepts a mutation sent with GET was not tested.
+`gh pr merge` does not use the REST merge path. It sends a `mergePullRequest` mutation (or `enablePullRequestAutoMerge` with `--auto`) to `POST https://api.github.com/graphql`. Every GraphQL operation, reads included, goes to that one address, so a path rule cannot tell a merge from a read there. The rule for `POST /graphql` therefore sits in the rules file under the heading "Not applied until the operator decides". A `GET /graphql` rule sits next to it. GitHub's [GraphQL docs](https://docs.github.com/en/graphql/guides/forming-calls-with-graphql) say GET is only for introspection, but on 20 December 2026 GitHub also answered an ordinary query sent with GET. A POST-only rule would leave GET open. Whether GitHub accepts a mutation sent with GET was not tested.
 
 Applying the POST rule would stop these `gh` commands working in a session. Each has a REST request that replaces it; `gh api` can send them.
 
