@@ -19,7 +19,7 @@ Code in this repository runs on the host, outside every sandbox. No fence catche
 5. Leave the version pins alone unless the pin is the task. Versions move one at a time through their own soak.
 6. Never make a drill step, an alert or a watcher rule pass by loosening it. If one looks wrong, stop and say so.
 
-There is no check command yet. The first task that adds a script also adds one command that runs its tests, and replaces this line with it.
+The check command, run from the repository root: `python3 -m unittest`. It runs every test in the repository.
 
 ## Honesty norms
 

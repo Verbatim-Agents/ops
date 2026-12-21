@@ -1,0 +1,5 @@
+{
+  "write": {"repository": "Verbatim-Agents/ops", "model": "opus", "effort": "xhigh"},
+  "checks": {"repository": "Verbatim-Agents/ops", "model": "fable", "effort": "high"},
+  "review": {"repository": "Verbatim-Agents/ops", "model": "fable", "effort": "high"}
+}
