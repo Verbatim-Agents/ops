@@ -789,6 +789,31 @@ class NormalRun(LauncherTest):
                 self.assertIn(words, self.err)
                 self.assertNotIn("git clone", self.kinds())
 
+    def assert_no_sandboxes(self, answer):
+        """sbx ls --json exits 0 with this answer: the launcher takes it as no
+        sandboxes, so an unfinished session's sandbox counts as gone."""
+        old = "review-20261220-090000"
+        with open(self.log_path, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps({"event": "start", "sandbox": old, "model": "fable"}) + "\n")
+        self.world.answer_sbx_ls = lambda argv, options: answer
+        self.assertEqual(self.launch(), 0, self.err)
+        self.assertIn(f"the session in sandbox {old} has no end line in the log, and that sandbox "
+                      "no longer exists", self.err)
+        self.assertEqual(self.world.copied, [NAME])
+        self.assert_removed()
+
+    def test_sbx_ls_printing_null_means_no_sandboxes(self):
+        for answer in ("null", "null\n", "  null \n"):
+            with self.subTest(answer=answer):
+                self.make_world()
+                self.assert_no_sandboxes(answer)
+
+    def test_sbx_ls_printing_only_white_space_means_no_sandboxes(self):
+        for answer in ("", "\n", " \t\n \n"):
+            with self.subTest(answer=answer):
+                self.make_world()
+                self.assert_no_sandboxes(answer)
+
 
 class PushedWork(LauncherTest):
 

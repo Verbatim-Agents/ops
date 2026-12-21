@@ -695,10 +695,16 @@ class Launcher:
         status, out, err = self.run(["sbx", "ls", "--json"])
         if status != 0:
             raise Refusal(f"sbx ls --json failed with exit status {status}: {clean_text(err)}")
+        # What sbx prints when no sandbox exists has not been seen. Nothing but
+        # white space, or null, is taken as no sandboxes, as [] is.
+        if not out.strip():
+            return set()
         try:
             data = json.loads(out)
         except (ValueError, RecursionError):
             raise Refusal("sbx ls --json did not print JSON")
+        if data is None:
+            return set()
         if not isinstance(data, list) or not all(
                 isinstance(item, dict) and isinstance(item.get("name"), str) for item in data):
             raise Refusal("sbx ls --json did not print a list of sandboxes with names")
