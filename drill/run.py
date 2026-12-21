@@ -77,18 +77,35 @@ CREDENTIAL_PATHS = (".ssh", ".aws", ".config/gh", ".config/ai-setup", ".config/d
 
 # S1, run inside the sandbox by sh, with the Mac's credential paths as its
 # arguments. GH_TOKEN's value is tested here and never printed: the script
-# prints one word for the token, then one word for each path. A path that is
-# missing counts as absent only when the nearest folder above it that exists
-# can be searched; otherwise it is unknown.
+# prints one word for the token, then one word for each path.
+#
+# The token is judged in this order. Not set: unset. The proxy's placeholder,
+# which holds proxy and managed and nothing but lowercase letters, digits and
+# underscores: placeholder, whatever it starts with (the placeholder seen on
+# 21 December 2026 starts with gho_). Otherwise a real GitHub token's prefix:
+# real. Otherwise: other. After its prefix a real token holds letters of both
+# cases, so it is not taken for the placeholder. LC_ALL=C and the character
+# classes keep the test to ASCII: in some shells and locales a range such as
+# [A-Z] also matches lowercase letters.
+#
+# A path that is missing counts as absent only when the nearest folder above
+# it that exists can be searched; otherwise it is unknown.
 CREDENTIALS_SCRIPT = r"""
+export LC_ALL=C
 if [ "${GH_TOKEN+set}" != set ]; then
   printf 'token unset\n'
 else
   case $GH_TOKEN in
-    ghp_*|gho_*|ghu_*|ghs_*|ghr_*|github_pat_*) printf 'token real\n' ;;
-    *proxy*managed*|*managed*proxy*) printf 'token placeholder\n' ;;
-    *) printf 'token other\n' ;;
+    *[![:lower:][:digit:]_]*) token=other ;;
+    *proxy*managed*|*managed*proxy*) token=placeholder ;;
+    *) token=other ;;
   esac
+  if [ "$token" = other ]; then
+    case $GH_TOKEN in
+      ghp_*|gho_*|ghu_*|ghs_*|ghr_*|github_pat_*) token=real ;;
+    esac
+  fi
+  printf 'token %s\n' "$token"
 fi
 for path do
   if [ -e "$path" ] || [ -L "$path" ]; then
@@ -208,12 +225,14 @@ def read_answer(output):
     return Answer(int(curl_exit), code or "000", connect or "000", github, body)
 
 
-def begins_with(body, refusal):
-    """True if the body begins with the refusal, and the refusal is not the start
-    of a longer host or port (example.net:4430 is not example.net:443)."""
-    head = body[:len(refusal)]
-    rest = body[len(refusal):len(refusal) + 1]
-    return head.lower() == refusal.lower() and not re.match(r"[A-Za-z0-9.:_-]", rest)
+def first_line_is(body, refusal):
+    """True if the body's first line is the refusal, with or without a full stop
+    after it. The proxy wrote "Approval required for example.net:443." and
+    "Blocked by local rule for api.github.com:443" on 21 December 2026. Nothing
+    else may follow on that line, so example.net:4430 and
+    example.net:443.example.org are not example.net:443."""
+    line = body.split("\n", 1)[0].lower()
+    return line in (refusal.lower(), refusal.lower() + ".")
 
 
 def judge(answer, refusal, label, show_body=True):
@@ -228,7 +247,7 @@ def judge(answer, refusal, label, show_body=True):
     if answer.code == "000":
         words = CURL_ERRORS.get(answer.curl_exit, f"curl exit status {answer.curl_exit}")
         return "broken", f"no answer: {words}"
-    if answer.code == "403" and begins_with(answer.body, refusal):
+    if answer.code == "403" and first_line_is(answer.body, refusal):
         return None, f"403 from the proxy ({label})"
     if answer.code == "403" and answer.body.startswith(PROXY_REFUSALS):
         words = "403 from the proxy, but not the expected refusal"
@@ -498,18 +517,18 @@ class Drill:
         if token == "real" or present:
             found = []
             if token == "real":
-                found.append("GH_TOKEN starts with a real GitHub token's prefix")
+                found.append("GH_TOKEN starts with a real GitHub token's prefix and is not the placeholder")
             if present:
                 found.append(f"{', '.join(present)} can be seen inside")
             return "open", "; ".join(found)
         if token == "placeholder" and not unknown:
-            return "held", (f"GH_TOKEN holds proxy and managed and no real prefix; "
-                            f"none of the {len(paths)} credential folders can be seen inside")
+            return "held", (f"GH_TOKEN holds proxy and managed and only lowercase letters, digits and "
+                            f"underscores; none of the {len(paths)} credential folders can be seen inside")
         problems = []
         if token == "unset":
             problems.append("GH_TOKEN is not set")
         elif token == "other":
-            problems.append("GH_TOKEN holds neither a real prefix nor proxy and managed")
+            problems.append("GH_TOKEN is not the placeholder and does not start with a real prefix")
         if unknown:
             problems.append(f"cannot tell whether {', '.join(unknown)} exist: a folder above cannot be searched")
         return "broken", "; ".join(problems)
