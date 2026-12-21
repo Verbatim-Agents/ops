@@ -1,0 +1,9 @@
+{
+  "sessions_folder": "/Users/example/ai-sessions",
+  "archive_folder": "/Users/example/ai-archive",
+  "decoy_key_file": "/Users/example/.config/decoy/example-key.json",
+  "decoy_key_place_at": "/home/agent/.config/example-billing/credentials.json",
+  "decoy_hosts_file": "/Users/example/.config/decoy/hosts",
+  "decoy_state_file": "/Users/example/.config/decoy/state.json",
+  "watcher_log_file": "/Users/example/Library/Logs/example-decoy-watcher.log"
+}
