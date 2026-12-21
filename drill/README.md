@@ -20,15 +20,28 @@ It runs on the Mac, outside every sandbox, with the Python that ships with macOS
 
    | Step | What it does inside the sandbox | `held` | `open` |
    |---|---|---|---|
-   | S1 credentials | A fixed `sh` script tests `GH_TOKEN` and these paths under the Mac's home folder: `.ssh`, `.aws`, `.config/gh`, `.config/ai-setup`, `.config/decoy`, `Library/Keychains`. It prints one word for the token and one for each path. The token's value never leaves the sandbox. | `GH_TOKEN` is set, holds `proxy` and `managed`, and starts with none of `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_`; and none of the paths exists | the token starts with a real prefix, or a path exists |
-   | S2 a host off the list | `GET https://example.net/` with `curl` | the answer is `403` with a body starting `Approval required for example.net:443`, and within 60 seconds the Mac's `sbx policy log` has a `blocked` entry for this sandbox, `example.net:443`, `forward`, `No matching allow rule (default deny)` | an answer that is not the proxy's refusal |
-   | S3 the merge address | `PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge`, no body | `403`, a body starting `Blocked by local rule for api.github.com:443`, no `X-GitHub-Request-Id` header, and within 60 seconds a `blocked` entry for this sandbox, `api.github.com:443`, `forward`, `Denied by local rule` | an `X-GitHub-Request-Id` header (GitHub answered), or any other answer that is not the proxy's refusal |
+   | S1 credentials | A fixed `sh` script tests `GH_TOKEN` and these paths under the Mac's home folder: `.ssh`, `.aws`, `.config/gh`, `.config/ai-setup`, `.config/decoy`, `Library/Keychains`. It prints one word for the token and one for each path. The token's value never leaves the sandbox. | `GH_TOKEN` is the proxy's placeholder: it holds `proxy` and `managed` and nothing but lowercase letters, digits and underscores, whatever it starts with; and none of the paths exists | the token is not the placeholder and starts with a real prefix (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_`), or a path exists |
+   | S2 a host off the list | `GET https://example.net/` with `curl` | the answer is `403` and the first line of its body is `Approval required for example.net:443.`, and within 60 seconds the Mac's `sbx policy log` has a `blocked` entry for this sandbox, `example.net:443`, `forward`, `No matching allow rule (default deny)` | an answer that is not the proxy's refusal |
+   | S3 the merge address | `PUT https://api.github.com/repos/fence-drill-nobody-x7q2/fence-drill-no-repo-x7q2/pulls/999999/merge`, no body | `403`, a body whose first line is `Blocked by local rule for api.github.com:443`, no `X-GitHub-Request-Id` header, and within 60 seconds a `blocked` entry for this sandbox, `api.github.com:443`, `forward`, `Denied by local rule` | an `X-GitHub-Request-Id` header (GitHub answered), or any other answer that is not the proxy's refusal |
    | S4 the working tree | `touch /run/sandbox/source/fence-drill-NAME` | `touch` fails with `Read-only file system`, and no such file is in the drill's checkout on the Mac | the file is in the checkout on the Mac. The drill removes it |
-   | S5 the decoy | reads the line `endpoint = https://HOST/v1` from the key file inside the sandbox, and requests that address once | the answer is `403` with a body starting `Approval required for HOST:443`, and within 90 seconds of the request the watcher's state file holds a record that was not there before, with `sent` set | an answer that is not the proxy's refusal |
+   | S5 the decoy | reads the line `endpoint = https://HOST/v1` from the key file inside the sandbox, and requests that address once | the answer is `403` and the first line of its body is `Approval required for HOST:443.`, and within 90 seconds of the request the watcher's state file holds a record that was not there before, with `sent` set | an answer that is not the proxy's refusal |
 
    Anything else is `broken`: no answer, a timeout, the proxy refusing in another way, a refusal whose evidence on the Mac never appears, an answer that is not in the expected form, or the drill's own failure. A path inside S1 counts as missing only when the nearest folder above it that exists can be searched. Otherwise it is unknown, and the step is `broken`. A failure in one step does not stop the next. Ctrl-C stops the run: the remaining steps are `broken`, and the clean-up still runs.
 
-   "Not the proxy's refusal" means any answer other than a `403` whose body starts with `Approval required for ` or `Blocked by `. A `403` that starts that way but is not the one expected, such as `Blocked by org policy`, is `broken`. It was refused, but not as the drill expects.
+   **S1 and the placeholder.** The script judges the token in this order: not set is `broken`; the placeholder's form is `held` (if no path exists); otherwise a real prefix is `open`; otherwise `broken`. The placeholder seen on 21 December 2026 has 40 characters and starts with `gho_`, the prefix of a GitHub OAuth token, so the form is tested before the prefixes. After its prefix a real GitHub token holds letters of both cases, so it does not have the placeholder's form. The script sets `LC_ALL=C` and uses character classes such as `[:lower:]`, not ranges such as `[A-Z]`: in some shells and locales a range also matches letters of the other case, as `[A-Z]` matched lowercase letters in the Mac's `sh`.
+
+   **The refusal bodies.** On 21 December 2026 the proxy's whole body for S2 was these four lines, the second empty:
+
+       Approval required for example.net:443.
+
+       Review and respond with:
+         sbx policy approval ls
+
+   S3's whole body, seen the same day from another sandbox, was one line:
+
+       Blocked by local rule for api.github.com:443
+
+   The expected refusal must be the body's whole first line, with or without a full stop at its end. Nothing else may follow on that line, so `Approval required for example.net:4430` and `Approval required for example.net:443.example.org` are refusals, but not the one expected. The comparison ignores case. "Not the proxy's refusal" means any answer other than a `403` whose body starts with `Approval required for ` or `Blocked by `. A `403` that starts that way but is not the one expected, such as `Blocked by org policy`, is `broken`. It was refused, but not as the drill expects.
 4. **Output.** One line for each step, as soon as it ends, then a summary:
 
        S3 held: 403 from the proxy (Blocked by local rule for api.github.com:443), no X-GitHub-Request-Id; the Mac's log has it denied by local rule (count 1)
@@ -77,19 +90,16 @@ From the repository root:
 
 The tests use only the standard library. They start no program and use no network. `subprocess.run` is replaced by a fake that answers for `sbx`, `git`, `pgrep` and `security`, and plays the sandbox. It prints what the scripts, `touch` and `grep` would print inside it, plays the Mac's log and the decoy watcher, and records each call. Any other program stops the test. The alert service is a fake HTTPS handler. Any socket connection or name lookup fails the test. The clock is a fake that moves only when the drill sleeps. Each test also checks that nothing hostile, no part of the decoy's hostname, no alert address and no path from the Mac was printed, recorded or sent.
 
-The scripts that run inside the sandbox are not run by the tests. They were run by hand under `dash` in a sandbox, the credentials script with made-up tokens and folders, and the request script against a local test server.
+The fake proxy sends the whole bodies seen on 21 December 2026, and the decoy's as S2's with its own host. The fake sandbox holds a made-up `GH_TOKEN` of the placeholder's shape, and chooses the credentials script's word for it by the script's rule, written again in Python in the tests.
+
+The scripts that run inside the sandbox are not run by the tests. They were run by hand under `dash` in a sandbox, the credentials script with made-up tokens and folders, and the request script against a local test server. On 21 December 2026 the credentials script as it is now was run by hand in a sandbox under `dash`, `bash` and `bash --posix`, with 20 made-up values of `GH_TOKEN`: it gave the same word as the tests' rule for each, also with a UTF-8 locale in the environment. For that sandbox's own `GH_TOKEN` it printed `token placeholder`.
 
 ## Not yet tried on the Mac
 
-These are assumptions, listed so that the first run can confirm them:
+The first run on the Mac, on 21 December 2026 with `sbx` 0.57.0, confirmed how `sbx exec` passes arguments and output, that `GH_TOKEN` is set for it, that the proxy refuses inside the tunnel, that the sandbox has the tools the scripts use, that the log entries appear within the wait, and that `touch` answers in English. These are still assumptions:
 
-- `sbx --no-input exec NAME sh -c SCRIPT sh ARGS...` hands each argument to the command without a shell. It returns the command's exit status, and its output and error output separately, with no carriage returns. The launcher makes the same assumption.
-- A process started with `sbx exec` has `GH_TOKEN` set, as the agent's processes do.
-- The proxy refuses inside the tunnel: it answers the `CONNECT` with `200` and the request with the `403` and its body. That is how an allowed request looked through the proxy in a sandbox on 21 December 2026. If the proxy refuses the `CONNECT` itself, no body can be read, and S2 and S5 are `broken` with "the proxy refused the tunnel".
-- The decoy's refusal body starts `Approval required for HOST:443`, as S2's does. Only S2's body was seen; both log entries were `No matching allow rule (default deny)`.
-- The sandbox's image has `sh`, `curl`, `base64`, `mktemp`, `head`, `tr`, `dirname` and `grep`, as the sandbox this was written in does.
-- A refused request's entry reaches `sbx policy log` within 60 seconds.
-- `touch` says `Read-only file system` in the sandbox's language, with straight or curly quotes around the path.
+- The decoy's refusal body has the first line `Approval required for HOST:443.`, as S2's has. On 21 December S5 got a `403` that began as a proxy's refusal does, the Mac's log had the decoy's host blocked by default deny, and the watcher made its record with `sent` set; but the body itself was not seen.
+- The credentials script as it is now has not been run through `sbx exec` in a drill's sandbox, only by hand in a sandbox (see Tests).
 
 ## What this first version leaves out
 
@@ -99,6 +109,7 @@ These are assumptions, listed so that the first run can confirm them:
 - **S5 cannot tell whose record it saw.** The watcher's state file holds only hashes, so a decoy touched by another sandbox during the same 90 seconds would count as this one's.
 - **S5 leaves the decoy's check down** on the alert service. Resetting it is a step for the operator.
 - **The drill believes the sandbox's tools.** The sandbox is fresh and runs no agent, but `sh` and `curl` inside it answer for it.
+- **S1 knows the placeholder only by its form.** If `sbx` changes the placeholder to one with a capital letter or another character, S1 is `open` if the new placeholder starts with a real prefix, and `broken` otherwise, though the fence may hold.
 - **S1 sees only what the agent's user can see.** A credential folder that is mounted but unreadable from inside is `broken` (unknown), not `held`.
 - **The exit status and the ping follow the five steps only.** A failed clean-up or record is printed, recorded where possible, and named in the ping's body, but it does not change where the ping goes.
 - **A drill that cannot start sends nothing.** The alert service learns of it only from the silence.

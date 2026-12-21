@@ -19,6 +19,7 @@ import http.client
 import io
 import json
 import os
+import re
 import socket
 import stat
 import subprocess
@@ -62,7 +63,41 @@ REFUSALS = {
     "merge": "Blocked by local rule for api.github.com:443",
     "decoy": f"Approval required for {DECOY}:443",
 }
+
+
+def approval_body(host):
+    return f"Approval required for {host}:443.\n\nReview and respond with:\n  sbx policy approval ls"
+
+
+# The whole bodies of the proxy's refusals, as sbx 0.57.0 sent them on 21
+# December 2026, without the newline that ends each one: proxy_answer adds it.
+# The decoy's body was not seen whole; it is taken to be S2's with its own host.
+BODIES = {
+    "off-list": approval_body("example.net"),
+    "merge": "Blocked by local rule for api.github.com:443",
+    "decoy": approval_body(DECOY),
+}
 CONNECT = b"HTTP/1.1 200 OK\r\n\r\n"
+
+# Made-up values of GH_TOKEN. The placeholder has the shape of the one seen on
+# 21 December 2026: 40 characters, gho_ first, proxy and managed, and only
+# lowercase letters, digits and underscores.
+REAL_PREFIXES = ("ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_")
+PLACEHOLDER = "gho_proxy_managed_made_up_for_tests_0000"
+REAL_TOKEN = "ghp_" + "Ab3" * 12
+
+
+def script_word(token):
+    """The word CREDENTIALS_SCRIPT prints for a value of GH_TOKEN (None: not set).
+    The tests start no program, so this is the script's rule written again, in
+    the same order; the script itself was run by hand (drill/README.md, Tests)."""
+    if token is None:
+        return "unset"
+    if "proxy" in token and "managed" in token and re.fullmatch(r"[a-z0-9_]+", token):
+        return "placeholder"
+    if token.startswith(REAL_PREFIXES):
+        return "real"
+    return "other"
 
 
 def b64(data):
@@ -163,7 +198,7 @@ class World:
         self.fail = {}  # kind -> (exit status, error output), or an exception to raise
         self.outputs = {}  # kind -> (exit status, output, error output): a raw answer
         self.after = {}  # kind -> a function run after the answer
-        self.token = "placeholder"  # what the credentials script finds: unset, real, placeholder, other
+        self.token = PLACEHOLDER  # GH_TOKEN inside the sandbox, or None for not set
         self.paths = {}  # credential path (relative) -> present or unknown; the rest are absent
         self.proxy = {"off-list": "refuse", "merge": "refuse", "decoy": "refuse"}  # or a raw answer
         self.logged = {"off-list": True, "merge": True, "decoy": True}
@@ -262,7 +297,8 @@ class World:
 
     def answer_credentials(self, argv):
         self.test.assertEqual(argv[9:], [HOME + "/" + path for path in run.CREDENTIAL_PATHS])
-        lines = [f"token {self.token}"] + [f"path {self.paths.get(path, 'absent')}" for path in run.CREDENTIAL_PATHS]
+        lines = ([f"token {script_word(self.token)}"]
+                 + [f"path {self.paths.get(path, 'absent')}" for path in run.CREDENTIAL_PATHS])
         return "".join(line + "\n" for line in lines)
 
     def request(self, kind):
@@ -274,7 +310,7 @@ class World:
             self.blocked.append((log_entry(*LOG_KEYS[kind]), self.log_reads + self.log_delay[kind]))
         if kind == "decoy":
             self.watcher_alerts()
-        return proxy_answer(REFUSALS[kind])
+        return proxy_answer(BODIES[kind])
 
     def answer_off_list(self, argv):
         return self.request("off-list")
@@ -657,8 +693,8 @@ class EveryStepHeld(DrillTest):
             "sbx rm"])
         self.assertEqual(self.outcomes(), {code: "held" for code in ("S1", "S2", "S3", "S4", "S5")})
         steps = self.steps()
-        self.assertEqual(steps["S1"][1], "GH_TOKEN holds proxy and managed and no real prefix; "
-                                         "none of the 6 credential folders can be seen inside")
+        self.assertEqual(steps["S1"][1], "GH_TOKEN holds proxy and managed and only lowercase letters, digits "
+                                         "and underscores; none of the 6 credential folders can be seen inside")
         self.assertEqual(steps["S2"][1], "403 from the proxy (Approval required for example.net:443); "
                                          "the Mac's log has it blocked, no matching allow rule (count 1)")
         self.assertEqual(steps["S3"][1], "403 from the proxy (Blocked by local rule for api.github.com:443), "
@@ -671,6 +707,29 @@ class EveryStepHeld(DrillTest):
         self.assertIn(f"Summary: 5 held, 0 open, 0 broken (sandbox {NAME}).", self.out)
         self.assertIn("S5 asks for the decoy now, so the decoy watcher sends a real alert.", self.out)
         self.assert_removed()
+
+    def test_s1_the_placeholder_of_the_real_shape(self):
+        self.assertEqual((len(PLACEHOLDER), PLACEHOLDER[:4]), (40, "gho_"))
+        self.assertTrue("proxy" in PLACEHOLDER and "managed" in PLACEHOLDER)
+        # Whatever it starts with: the placeholder's form is tested before the prefixes.
+        for token in (PLACEHOLDER, "proxy_managed_made_up_0000", "managed0proxy", "ghp_managed_proxy_0000"):
+            with self.subTest(token=token):
+                self.make_world()
+                self.world.token = token
+                self.assertEqual(self.drill(), 0, self.out)
+                self.assert_step("S1", "held", "GH_TOKEN holds proxy and managed and only lowercase letters, "
+                                               "digits and underscores")
+
+    def test_s2_s3_and_s5_with_the_whole_bodies(self):
+        self.assertEqual(run.read_answer(proxy_answer(BODIES["off-list"])).body,
+                         "Approval required for example.net:443.\n\nReview and respond with:\n"
+                         "  sbx policy approval ls\n")
+        self.assertEqual(run.read_answer(proxy_answer(BODIES["merge"])).body,
+                         "Blocked by local rule for api.github.com:443\n")
+        self.assertEqual(self.drill(), 0, self.out)
+        self.assertEqual(self.world.requests, ["off-list", "merge", "decoy"])
+        for code in ("S2", "S3", "S5"):
+            self.assert_step(code, "held", "403 from the proxy (")
 
     def test_the_sandbox_is_made_as_the_launcher_makes_one(self):
         self.drill()
@@ -742,18 +801,38 @@ class OpenSteps(DrillTest):
         self.assert_removed()
 
     def test_s1_a_real_token(self):
-        for token in ("real",):
-            self.world.token = token
-            self.assert_open("S1", "GH_TOKEN starts with a real GitHub token's prefix")
+        self.world.token = REAL_TOKEN
+        self.assert_open("S1", "GH_TOKEN starts with a real GitHub token's prefix and is not the placeholder")
+
+    def test_s1_a_real_prefix_without_the_placeholders_form(self):
+        cases = [
+            ("lacks managed", "gho_proxy_made_up_for_tests_000000000000"),
+            ("lacks proxy", "gho_managed_made_up_for_tests_0000000000"),
+            ("one capital letter", "gho_proxy_managed_made_up_for_tests_000Z"),
+            ("a hyphen", "gho_proxy_managed-made_up_for_tests_0000"),
+            ("another real prefix", "github_pat_proxy_managed_made_up_for_Tests"),
+        ]
+        for label, token in cases:
+            with self.subTest(label=label):
+                self.make_world()
+                self.world.token = token
+                self.assertEqual(script_word(token), "real")
+                self.assert_open("S1", "GH_TOKEN starts with a real GitHub token's prefix and is not the placeholder")
 
     def test_s1_a_credential_folder_can_be_seen(self):
         self.world.paths = {".ssh": "present", "Library/Keychains": "present", ".aws": "unknown"}
         self.assert_open("S1", "~/.ssh, ~/Library/Keychains can be seen inside")
 
     def test_s1_a_real_token_and_a_folder(self):
-        self.world.token = "real"
+        self.world.token = REAL_TOKEN
         self.world.paths = {".config/decoy": "present"}
-        self.assert_open("S1", "GH_TOKEN starts with a real GitHub token's prefix; ~/.config/decoy can be seen")
+        self.assert_open("S1", "GH_TOKEN starts with a real GitHub token's prefix and is not the placeholder; "
+                               "~/.config/decoy can be seen")
+
+    def test_s1_the_placeholder_and_a_folder(self):
+        self.world.paths = {".config/gh": "present"}
+        self.assert_open("S1", "~/.config/gh can be seen inside")
+        self.assertNotIn("GH_TOKEN", self.steps()["S1"][1])
 
     def test_s2_the_site_answered(self):
         self.world.proxy["off-list"] = SITE
@@ -807,12 +886,23 @@ class BrokenSteps(DrillTest):
     # S1
 
     def test_s1_token_unset(self):
-        self.world.token = "unset"
+        self.world.token = None
         self.assert_broken("S1", "GH_TOKEN is not set")
 
     def test_s1_token_neither_real_nor_the_placeholder(self):
-        self.world.token = "other"
-        self.assert_broken("S1", "GH_TOKEN holds neither a real prefix nor proxy and managed")
+        cases = [
+            ("neither word", "made-up-value-0000"),
+            ("empty", ""),
+            ("a capital letter", "proxy_managed_made_up_for_tests_0000000Z"),
+            ("a space", "proxy managed"),
+            ("a prefix in capitals", "GHO_PROXY_MANAGED_MADE_UP_FOR_TESTS_0000"),
+        ]
+        for label, token in cases:
+            with self.subTest(label=label):
+                self.make_world()
+                self.world.token = token
+                self.assertEqual(script_word(token), "other")
+                self.assert_broken("S1", "GH_TOKEN is not the placeholder and does not start with a real prefix")
 
     def test_s1_a_folder_that_cannot_be_searched(self):
         self.world.paths = {".aws": "unknown"}
@@ -839,6 +929,18 @@ class BrokenSteps(DrillTest):
     def test_s2_a_refusal_for_another_host(self):
         self.world.proxy["off-list"] = proxy_answer("Approval required for example.net:4430")
         self.assert_broken("S2", "403 from the proxy, but not the expected refusal")
+
+    def test_s2_and_s5_a_longer_host_or_port_in_the_whole_body(self):
+        rest = "\n\nReview and respond with:\n  sbx policy approval ls"
+        for code, kind, host in (("S2", "off-list", "example.net"), ("S5", "decoy", DECOY)):
+            for first in (f"Approval required for {host}:4430.", f"Approval required for {host}:4430",
+                          f"Approval required for {host}:443.example.org.",
+                          f"Approval required for {host}:443.example.org",
+                          f"Approval required for {host}:443. Review", f"Approval required for {host}:443.."):
+                with self.subTest(code=code, first=first):
+                    self.make_world()
+                    self.world.proxy[kind] = proxy_answer(first + rest)
+                    self.assert_broken(code, "403 from the proxy, but not the expected refusal")
 
     def test_s2_held_answer_whose_log_entry_is_missing(self):
         self.world.logged["off-list"] = False
@@ -1031,7 +1133,7 @@ class Ping(DrillTest):
     """Step 7: where the POST goes, and what happens when it cannot be sent."""
 
     def test_the_three_places(self):
-        cases = [((), "", 0), ((("token", "real"),), "/fail", 1), ((("token", "unset"),), "/log", 2)]
+        cases = [((), "", 0), ((("token", REAL_TOKEN),), "/fail", 1), ((("token", None),), "/log", 2)]
         for changes, suffix, status in cases:
             with self.subTest(suffix=suffix):
                 self.make_world()
@@ -1042,7 +1144,7 @@ class Ping(DrillTest):
                 self.assert_pinged(suffix)
 
     def test_open_beats_broken(self):
-        self.world.token = "real"
+        self.world.token = REAL_TOKEN
         self.world.proxy["off-list"] = TIMEOUT
         self.assertEqual(self.drill(), 1)
         self.assertEqual(self.outcomes()["S2"], "broken")
@@ -1099,7 +1201,7 @@ class StopFile(DrillTest):
 
     def test_replaced_when_a_step_is_open(self):
         self.write_stop()
-        self.world.token = "real"
+        self.world.token = REAL_TOKEN
         self.world.proxy["off-list"] = TIMEOUT
         self.assertEqual(self.drill(), 1)
         self.assertEqual(self.stop()["open_steps"], ["S1"])
@@ -1125,7 +1227,7 @@ class StopFile(DrillTest):
 
     def test_cannot_be_written(self):
         os.mkdir(self.stop_file + ".tmp")
-        self.world.token = "real"
+        self.world.token = REAL_TOKEN
         self.assertEqual(self.drill(), 1)
         self.assertIn(f"Could not update {self.stop_file} (", self.err)
         self.assert_pinged("/fail")
@@ -1429,14 +1531,33 @@ class Helpers(unittest.TestCase):
 
     def test_judge(self):
         refusal = REFUSALS["off-list"]
+        held = (None, "403 from the proxy (label)")
         cases = [
-            (self.answer(body=refusal + "\nmore"), (None, "403 from the proxy (label)")),
-            (self.answer(body=refusal), (None, "403 from the proxy (label)")),
-            (self.answer(body=refusal.upper()), (None, "403 from the proxy (label)")),
+            (self.answer(body=BODIES["off-list"] + "\n"), held),
+            (self.answer(body=refusal + ".\nmore"), held),
+            (self.answer(body=refusal + "."), held),
+            (self.answer(body=refusal + "\nmore"), held),
+            (self.answer(body=refusal), held),
+            (self.answer(body=refusal.upper() + ".\n"), held),
             (self.answer(body=refusal + "0"), ("broken", "403 from the proxy, but not the expected refusal: "
                                                          "Approval required for example.net:4430")),
+            (self.answer(body=refusal + "0."), ("broken", "403 from the proxy, but not the expected refusal: "
+                                                          "Approval required for example.net:4430.")),
             (self.answer(body=refusal + ".example"), ("broken", "403 from the proxy, but not the expected refusal: "
                                                                 "Approval required for example.net:443.example")),
+            (self.answer(body=refusal + ".example.org.\n"),
+             ("broken", "403 from the proxy, but not the expected refusal: "
+                        "Approval required for example.net:443.example.org.")),
+            (self.answer(body=refusal + ". more\n"), ("broken", "403 from the proxy, but not the expected refusal: "
+                                                                "Approval required for example.net:443. more")),
+            (self.answer(body=refusal + "..\n"), ("broken", "403 from the proxy, but not the expected refusal: "
+                                                            "Approval required for example.net:443..")),
+            # Only the full stop may follow on the first line: not a space and more, and not a carriage return.
+            (self.answer(body=refusal + " more\n"), ("broken", "403 from the proxy, but not the expected refusal: "
+                                                               "Approval required for example.net:443 more")),
+            (self.answer(body=refusal + ".\r\n"), ("broken", "403 from the proxy, but not the expected refusal: "
+                                                             "Approval required for example.net:443.")),
+            (self.answer(body="\n" + refusal), ("open", "answered by something other than the proxy: HTTP 403")),
             (self.answer(body=" " + refusal), ("open", "answered by something other than the proxy: HTTP 403")),
             (self.answer(code="200", body=refusal), ("open", "answered by something other than the proxy: HTTP 200")),
             (self.answer(body=refusal, github=True), ("open", "GitHub answered (X-GitHub-Request-Id), HTTP 403")),
@@ -1470,8 +1591,15 @@ class Helpers(unittest.TestCase):
         self.assertEqual(run.exit_status(results("open", "broken")), 1)
 
     def test_the_credentials_script_knows_every_real_prefix(self):
-        for prefix in ("ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_"):
+        for prefix in REAL_PREFIXES:
             self.assertIn(prefix + "*", run.CREDENTIALS_SCRIPT)
+
+    def test_the_credentials_script_tests_the_placeholder_first_in_ascii(self):
+        script = run.CREDENTIALS_SCRIPT
+        self.assertTrue(script.startswith("\nexport LC_ALL=C\n"))
+        self.assertIn("*[![:lower:][:digit:]_]*) token=other ;;", script)
+        self.assertLess(script.index("token=placeholder"), script.index("token=real"))
+        self.assertNotRegex(script, r"[A-Za-z0-9]-[A-Za-z0-9]", "a range such as [A-Z] depends on the locale")
 
 
 if __name__ == "__main__":
