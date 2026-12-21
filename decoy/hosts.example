@@ -1,0 +1,11 @@
+# Decoy hostnames for decoy/watch.py: one hostname on each line.
+# A '#' starts a comment, on its own line or after a name. Case is ignored.
+# A name is written without a port, a scheme or a path.
+#
+# Keep the real file on the Mac, outside this repository and outside every
+# folder that is mounted into a sandbox, and name it with --hosts-file.
+# The names below are examples under the reserved .example and .invalid
+# names. They are not decoys.
+
+billing-backup.example
+vault-keys.example.invalid   # an example of a comment after a name
