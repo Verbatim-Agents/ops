@@ -189,10 +189,18 @@ def read_answer(output):
         raise start.Failure("the answer from inside the sandbox is not in the expected form")
     curl_exit, code, connect, headers, body = match.groups()
     try:
-        headers = base64.b64decode(headers, validate=True).decode("latin-1")
-        body = base64.b64decode(body, validate=True).decode("utf-8", "replace")
+        header_bytes = base64.b64decode(headers, validate=True)
+        body_bytes = base64.b64decode(body, validate=True)
     except (binascii.Error, ValueError):
         raise start.Failure("the answer from inside the sandbox is not in the expected form")
+    # Python 3.9 decodes some malformed base64 that later versions refuse. Only
+    # the form base64 itself writes is taken, on every version: the decoded bytes
+    # must encode back to exactly the text received.
+    if (base64.b64encode(header_bytes).decode("ascii") != headers
+            or base64.b64encode(body_bytes).decode("ascii") != body):
+        raise start.Failure("the answer from inside the sandbox is not in the expected form")
+    headers = header_bytes.decode("latin-1")
+    body = body_bytes.decode("utf-8", "replace")
     # GitHub's own answers carry X-GitHub-Request-Id. The header dump holds the
     # proxy's answer to CONNECT as well as the final answer; either counts.
     github = any(line.split(":", 1)[0].strip().lower() == "x-github-request-id" and ":" in line
